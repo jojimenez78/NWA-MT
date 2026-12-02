@@ -1,0 +1,14 @@
+# Discos y estado de GNS3 (se regeneran al abrir el proyecto)
+project-files/
+*.qcow2
+*.log
+
+# Entornos y credenciales locales
+.venv/
+.env
+*.retry
+
+# Basura de editores y sistema
+__pycache__/
+*.pyc
+.DS_Store

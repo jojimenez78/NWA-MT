@@ -1,0 +1,31 @@
+all:
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+    ansible_network_os: community.routeros.routeros
+    ansible_user: admin
+    ansible_password: "{{ lookup('env', 'LAB_PASS_MT_LAB') }}"
+  children:
+    routers:
+      hosts:
+        mt-ansible:
+          ansible_host: 10.60.30.182
+          lan_if: ether2
+          lan_gw: 192.168.100.1/24
+          lan_red: 192.168.100.0/24
+          wan_if: ether1
+        mt-sucursal:
+          ansible_host: 10.60.30.183
+          lan_if: ether2
+          lan_gw: 192.168.200.1/24
+          lan_red: 192.168.200.0/24
+    switches:
+      hosts:
+        mt-sw1:
+          ansible_host: 10.60.30.184
+    sede:
+      hosts:
+        mt-ansible:
+        mt-sw1:
+    sucursal:
+      hosts:
+        mt-sucursal:

@@ -1,0 +1,184 @@
+# Proyecto 1 ITIEL — Topología GNS3
+
+Escenario del **Capítulo 5** del documento `Proyecto_1_Final_ITIEL.docx` ("Agente de IA para administrar routers MikroTik con Python y Ansible").
+
+Empresa pequeña con sede principal y sucursal:
+
+- **3 routers MikroTik CHR 7.22.1** en GNS3: `mt-ansible` (central), `mt-sucursal` (sucursal) y `mt-sw1` (switch L2 con VLAN filtering).
+- **1 switch de gestión** `SW-MGMT` y **1 Cloud** puenteado a un TAP del host (`tap-lab1`).
+- **5 hosts Alpine Linux** en contenedores Docker: `PC1`, `PC2`, `PC-INV`, `SRV` y `PC-SUC`.
+
+El host Linux donde corren los scripts es también **host-control** y **gateway** de la red de gestión: `10.60.30.1/24` sobre `tap-lab1`.
+
+---
+
+## 1. Requisitos
+
+- GNS3 2.2.x (probado con **2.2.61**).
+- Imagen `chr-7.22.1.img` en `~/GNS3/images/QEMU/`.
+- Imagen Docker `alpine:latest` (`docker pull alpine:latest`).
+- `dynamips` y `ubridge` instalados (los usa GNS3 para el switch Ethernet y los enlaces).
+- `nftables` y `sudo` para el TAP y el NAT del host.
+
+---
+
+## 2. Estructura
+
+```
+Proyecto-1-ITIEL/
+├── Proyecto-1-ITIEL.gns3       # topología (nodos y enlaces)
+├── project-files/              # discos de los CHR, VPCS/Docker y switch
+├── README.md
+├── scripts/
+│   ├── lab_up.sh               # crea tap-lab1, IP .1/24, forwarding y NAT
+│   ├── lab_down.sh             # elimina el TAP y el NAT del laboratorio
+│   └── inventario.yaml         # inventario Ansible de ejemplo (§5.6)
+└── docs/
+    └── configuracion_routeros.md
+```
+
+---
+
+## 3. Puesta en marcha
+
+1. **Preparar el host** (una vez por sesión, antes de arrancar el Cloud):
+
+   ```bash
+   cd Proyecto-1-ITIEL
+   sudo ./scripts/lab_up.sh
+   ```
+
+   Esto crea `tap-lab1`, le asigna `10.60.30.1/24`, activa `ip_forward` y agrega un NAT aislado en la tabla nft `lab_nat` hacia la interfaz WAN detectada.
+
+2. **Abrir el proyecto** en GNS3:
+   - Opción A: copiar la carpeta a `~/GNS3/projects/` y abrirla desde la lista:
+     ```bash
+     cp -a Proyecto-1-ITIEL ~/GNS3/projects/
+     ```
+   - Opción B: `File > Open Project` y seleccionar `Proyecto-1-ITIEL.gns3`.
+
+3. **Arrancar todos los nodos** (botón *Start all*). El primer arranque de los CHR puede tardar; los siguientes son rápidos porque la configuración queda guardada en los discos `project-files/qemu/<uuid>/hda_disk.qcow2`.
+
+4. **Credenciales de los CHR**: usuario `admin`, contraseña `admin`.
+
+   ```bash
+   export LAB_PASS_MT_LAB='admin'
+   ```
+
+5. **Probar desde el host** (con `tap-lab1` arriba):
+
+   ```bash
+   ip -br addr show tap-lab1          # debe mostrar 10.60.30.1/24
+   ping -c 3 10.60.30.182             # mt-ansible
+   ping -c 3 10.60.30.183             # mt-sucursal
+   ping -c 3 10.60.30.184             # mt-sw1
+
+   ssh admin@10.60.30.182             # contraseña: admin
+   ssh admin@10.60.30.182 "/system identity print"
+   ```
+
+   SSH ya viene habilitado en RouterOS (puerto 22/tcp) y los CHR no tienen reglas de firewall que lo bloqueen. Si `ssh` pide algoritmos antiguos, usar:
+
+   ```bash
+   ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa admin@10.60.30.182
+   ```
+
+6. Al terminar: *Stop all* y luego `sudo ./scripts/lab_down.sh`.
+
+---
+
+## 4. Direccionamiento
+
+| Nodo | Rol | Interfaces |
+|---|---|---|
+| `mt-ansible` | Router central L3 | ether1 `10.60.30.182/24` (WAN/gestión); ether2 `192.168.100.1/24` + VLAN 20 `192.168.20.1/24` y VLAN 30 `192.168.30.1/24`; ether3 `10.0.12.1/30` |
+| `mt-sucursal` | Router sucursal L3 | ether1 `10.60.30.183/24`; ether2 `192.168.200.1/24`; ether3 `10.0.12.2/30` |
+| `mt-sw1` | Switch L2 (bridge + VLAN filtering) | ether1 `10.60.30.184/24` (gestión); ether2 troncal; ether3–6 acceso |
+| `PC1` | Alpine (VLAN 1) | `192.168.100.11/24`, gw `.1` |
+| `PC2` | Alpine (VLAN 1) | `192.168.100.12/24`, gw `.1` |
+| `PC-INV` | Alpine (VLAN 20) | `192.168.20.10/24`, gw `.1` |
+| `SRV` | Alpine (VLAN 30) | `192.168.30.10/24`, gw `.1` |
+| `PC-SUC` | Alpine (sucursal) | `192.168.200.10/24`, gw `.1` |
+| host-control | Linux / gateway | `10.60.30.1/24` en `tap-lab1` |
+
+### VLANs
+
+El documento (capítulo 5, tabla de subredes y VLANs) define el ID y el uso, pero **no asigna nombres formales**. Para dejarlo legible en RouterOS, cada VLAN lleva un comentario con el uso que indica el documento:
+
+| VLAN | Nombre / uso (según el documento) | Subred | Dónde se marca |
+|---|---|---|---|
+| 1 | `VLAN 1 - Usuarios (nativa)` | `192.168.100.0/24` | `mt-sw1` (`/interface bridge vlan`) |
+| 20 | `VLAN 20 - Invitados` | `192.168.20.0/24` | `mt-sw1` y `mt-ansible` |
+| 30 | `VLAN 30 - Servidores` | `192.168.30.0/24` | `mt-sw1` y `mt-ansible` |
+
+En `mt-ansible` los nombres de las interfaces son `vlan20` y `vlan30`; el comentario se agrega sobre esas interfaces:
+
+```routeros
+/interface vlan set [find vlan-id=20] comment="VLAN 20 - Invitados"
+/interface vlan set [find vlan-id=30] comment="VLAN 30 - Servidores"
+```
+
+En `mt-sw1` se comenta la tabla del bridge:
+
+```routeros
+/interface bridge vlan set [find vlan-ids=1 dynamic=no] comment="VLAN 1 - Usuarios (nativa)"
+/interface bridge vlan set [find vlan-ids=20] comment="VLAN 20 - Invitados"
+/interface bridge vlan set [find vlan-ids=30] comment="VLAN 30 - Servidores"
+```
+
+### Enlaces
+
+| Extremo A | Extremo B |
+|---|---|
+| `mt-ansible` ether1 | `SW-MGMT` Ethernet0 |
+| `mt-sucursal` ether1 | `SW-MGMT` Ethernet1 |
+| `mt-sw1` ether1 | `SW-MGMT` Ethernet2 |
+| Cloud `tap-lab1` | `SW-MGMT` Ethernet7 |
+| `mt-sw1` ether2 | `mt-ansible` ether2 (troncal VLAN 1/20/30) |
+| `mt-ansible` ether3 | `mt-sucursal` ether3 |
+| `mt-sw1` ether3 / ether4 | `PC1` / `PC2` (VLAN 1) |
+| `mt-sw1` ether5 | `PC-INV` (VLAN 20) |
+| `mt-sw1` ether6 | `SRV` (VLAN 30) |
+| `mt-sucursal` ether2 | `PC-SUC` |
+
+---
+
+## 5. Configuración ya aplicada
+
+Los CHR se entregan **configurados** (persistido en sus discos):
+
+- `mt-ansible`: IPs, VLANs 20/30, ruta por defecto a `10.60.30.1`, ruta a `192.168.200.0/24` vía `10.0.12.2` y NAT masquerade por `ether1`.
+- `mt-sw1`: `bridge1` con `vlan-filtering=yes`; troncal `ether2` (VLAN 1 sin etiqueta; 20 y 30 etiquetadas); accesos `ether3/4` VLAN 1, `ether5` VLAN 20, `ether6` VLAN 30.
+- `mt-sucursal`: IPs y ruta por defecto vía `10.0.12.1`.
+
+Los Alpine se configuran solos en cada arranque mediante el `start_command` del nodo Docker (IP y ruta por defecto). No dependen de DHCP.
+
+El detalle de comandos está en [`docs/configuracion_routeros.md`](docs/configuracion_routeros.md).
+
+---
+
+## 6. Verificación realizada
+
+Con la topología arrancada se comprobó (sin el TAP, es decir, solo conectividad interna):
+
+| Prueba | Resultado |
+|---|---|
+| `mt-ansible` → `10.60.30.183`, `.184` | OK |
+| `mt-ansible` → `10.0.12.2` | OK |
+| `mt-ansible` → PC1, PC2, PC-INV, SRV, PC-SUC | OK |
+| PC1 → PC2 (misma VLAN) | OK |
+| PC1 → PC-INV / SRV (inter-VLAN) | OK |
+| PC1 ↔ PC-SUC (sucursal) | OK |
+| PC1 → 8.8.8.8 | Requiere `lab_up.sh` (NAT del host) |
+
+El ping a `8.8.8.8` desde las LAN pasa por `mt-ansible` → `10.60.30.1` (host) → NAT. Por eso se necesita `lab_up.sh` y una salida real a Internet en el host.
+
+---
+
+## 7. Notas
+
+- El Cloud usa el TAP llamado `tap-lab1`; si preferís otro nombre, cambialo en el nodo Cloud y en los scripts.
+- El host-control alcanza los CHR por `10.60.30.182/183/184` solo con `tap-lab1` arriba y con IP.
+- Los discos de los CHR son **linked clones** de `chr-7.22.1.img`: si movés el proyecto a otra máquina, esa imagen debe existir en `~/GNS3/images/QEMU/`.
+- Si necesitás reiniciar la configuración de un CHR, en `docs/configuracion_routeros.md` están los comandos aplicados.
+- El NAT del laboratorio vive en su propia tabla nft (`ip lab_nat`), así que `lab_down.sh` no toca otras reglas del sistema.
