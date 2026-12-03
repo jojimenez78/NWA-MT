@@ -33,7 +33,7 @@
                                              'action': item[1],
                                              'chain': item[2],
                                              'src': item[3]}] }}
-      loop: "{{ fw_filter.stdout_lines | select('ne', '') | map('split', '|') | list }}"
+      loop: "{{ fw_filter.stdout_lines | flatten | select('ne', '') | map('split', '|') | list }}"
 
     - name: Normalizar las reglas de NAT
       ansible.builtin.set_fact:
@@ -42,7 +42,7 @@
                                           'action': item[1],
                                           'chain': item[2],
                                           'out_interface': item[3]}] }}
-      loop: "{{ fw_nat.stdout_lines | select('ne', '') | map('split', '|') | list }}"
+      loop: "{{ fw_nat.stdout_lines | flatten | select('ne', '') | map('split', '|') | list }}"
 
     - name: Derivar las IPs bloqueadas
       ansible.builtin.set_fact:

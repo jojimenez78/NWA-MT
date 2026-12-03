@@ -31,6 +31,8 @@ import time
 import uuid
 from pathlib import Path
 
+import estado_router
+
 BASE = Path(__file__).resolve().parent.parent
 INVENTARIO = BASE / "scripts" / "inventario.yaml"
 PLAYBOOKS = BASE / "playbooks"
@@ -116,6 +118,12 @@ def validar_gateway(gateway: str) -> None:
 # --------------------------------------------------------------------------
 def entorno() -> dict:
     env = dict(os.environ)
+    # El MCP puede haber sido arrancado por un servicio que no hereda el
+    # entorno del shell; se resuelve la credencial y se inyecta a los
+    # subprocesos (scripts Python y ansible-playbook).
+    password = estado_router.leer_password()
+    if password:
+        env["LAB_PASS_MT_LAB"] = password
     env.setdefault("ANSIBLE_HOST_KEY_CHECKING", "False")
     env.setdefault("ANSIBLE_FORCE_COLOR", "0")
     env.setdefault("ANSIBLE_STDOUT_CALLBACK", "default")

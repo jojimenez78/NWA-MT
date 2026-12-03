@@ -23,7 +23,7 @@
     - name: Consultar si ya existe el NAT masquerade
       community.routeros.command:
         commands:
-          - ':put [:len [/ip firewall nat find where comment="nat-lan"]]'
+          - ':put [:len [/ip firewall nat find where chain="srcnat" action="masquerade" out-interface="{{ wan_if }}"]]'
       register: chk_nat
       changed_when: false
 
@@ -45,7 +45,7 @@
     - name: Verificar que el NAT quedó configurado
       community.routeros.command:
         commands:
-          - ':put [:len [/ip firewall nat find where comment="nat-lan"]]'
+          - ':put [:len [/ip firewall nat find where chain="srcnat" action="masquerade" out-interface="{{ wan_if }}"]]'
       register: ver_nat
       changed_when: false
       failed_when: ver_nat.stdout[0] | trim == '0'

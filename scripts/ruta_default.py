@@ -37,7 +37,7 @@ COMENTARIO = "nwa-default"
 
 def leer_rutas(conexion) -> list[dict]:
     salida = conexion.send_command(
-        '/ip route print terse where dst-address="0.0.0.0/0" without-paging',
+        "/ip route print terse without-paging",
         read_timeout=30,
         cmd_verify=False,
     )

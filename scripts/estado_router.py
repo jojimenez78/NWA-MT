@@ -20,6 +20,23 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent.parent
 INVENTARIO_POR_DEFECTO = BASE / "scripts" / "inventario.yaml"
 
+# Respaldo opcional para cuando el MCP lo arranca un servicio que no hereda el
+# entorno del shell. La variable de entorno tiene prioridad. El archivo debe
+# estar fuera del repositorio y con permisos 600 (como ~/.pgpass).
+RUTA_PASSWORD = Path.home() / ".nwa" / "password"
+
+
+def leer_password() -> str:
+    valor = (os.environ.get("LAB_PASS_MT_LAB") or "").strip()
+    if valor:
+        return valor
+    try:
+        if RUTA_PASSWORD.is_file():
+            return RUTA_PASSWORD.read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+    return ""
+
 
 class ErrorParametros(Exception):
     """Parámetro inválido: no se intenta conectar."""
@@ -83,17 +100,21 @@ def conectar(variables: dict):
             "Falta Netmiko. Usá el intérprete del proyecto: ../.venv/bin/python"
         ) from exc
 
-    password = os.environ.get("LAB_PASS_MT_LAB")
+    password = leer_password()
     if not password:
         raise ErrorEjecucion(
-            "Falta la variable de entorno LAB_PASS_MT_LAB "
-            "(la contraseña nunca se guarda en el código)."
+            "Falta la credencial. Exportá LAB_PASS_MT_LAB o creá "
+            f"{RUTA_PASSWORD} con permisos 600 (nunca se guarda en el código)."
         )
+
+    # El inventario agrega "+ct511w4098h" para Ansible (ancho de terminal).
+    # Netmiko agrega ese mismo sufijo solo, así que se quita acá.
+    usuario = str(variables.get("ansible_user", "admin")).split("+")[0]
 
     parametros = {
         "device_type": "mikrotik_routeros",
         "host": str(variables["ansible_host"]),
-        "username": str(variables.get("ansible_user", "admin")),
+        "username": usuario,
         "password": password,
         "port": int(variables.get("ansible_port", 22)),
         "conn_timeout": 10,
@@ -116,31 +137,40 @@ def conectar(variables: dict):
 def parse_terse(texto: str) -> list[dict]:
     """Convierte la salida de 'print terse' en una lista de diccionarios.
 
+    RouterOS no siempre imprime el índice en todas las filas (por ejemplo,
+    `/ip route print terse` solo lo pone en la primera). Por eso el índice es
+    opcional y cada línea física se parsea como una entrada. Las líneas que no
+    tienen ningún par clave=valor se descartan.
+
     Ejemplo de línea:
         0 R name=ether1 type=ether running=yes
     """
     filas: list[dict] = []
     for linea in (texto or "").splitlines():
-        linea = linea.strip()
-        if not linea:
+        limpia = linea.strip()
+        if not limpia or limpia.startswith("<"):
             continue
-        coincidencia = re.match(r"^(\d+)\s+", linea)
-        if not coincidencia:
-            continue
-        resto = linea[coincidencia.end():]
+
+        coincidencia = re.match(r"^(\d+)\s+", limpia)
+        indice = int(coincidencia.group(1)) if coincidencia else None
+        resto = limpia[coincidencia.end():] if coincidencia else limpia
+
         banderas = ""
+        # Las banderas son letras sueltas (R, As, DAc...) sin '='.
         while True:
-            bandera = re.match(r"([A-Z]+)(?:\s+|$)", resto)
+            bandera = re.match(r"([A-Za-z]{1,4})(?:\s+|$)", resto)
             if not bandera:
                 break
             banderas += bandera.group(1)
             resto = resto[bandera.end():]
+
         pares = {
             clave: valor.strip('"')
             for clave, valor in re.findall(r'([\w.-]+)=("[^"]*"|[^\s]*)', resto)
         }
-        filas.append({"indice": int(coincidencia.group(1)),
-                      "flags": banderas, **pares})
+        if indice is None and not pares:
+            continue
+        filas.append({"indice": indice, "flags": banderas, **pares})
     return filas
 
 
@@ -169,6 +199,8 @@ def parse_direcciones(texto: str) -> list[str]:
 
 def parse_gateway(texto: str) -> str:
     for fila in parse_terse(texto):
+        if fila.get("dst-address") != "0.0.0.0/0":
+            continue
         gateway = fila.get("gateway")
         if gateway:
             return gateway.split("%")[0]
@@ -194,7 +226,7 @@ COMANDOS = {
     "recursos": "/system resource print",
     "interfaces": "/interface print terse without-paging",
     "direcciones": "/ip address print terse without-paging",
-    "rutas": '/ip route print terse where dst-address="0.0.0.0/0" without-paging',
+    "rutas": "/ip route print terse without-paging",
 }
 
 

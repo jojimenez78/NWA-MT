@@ -186,7 +186,10 @@ Con la topología arrancada se comprobó (sin el TAP, es decir, solo conectivida
 | PC1 → PC2 (misma VLAN) | OK |
 | PC1 → PC-INV / SRV (inter-VLAN) | OK |
 | PC1 ↔ PC-SUC (sucursal) | OK |
-| PC1 → 8.8.8.8 | Requiere `lab_up.sh` (NAT del host) |
+| PC1 → 8.8.8.8 (con `lab_up.sh`) | OK, 0 % de pérdida |
+| PC2 → 8.8.8.8 con `bloquear_internet` | 100 % de pérdida (regla drop) |
+| PC2 → 8.8.8.8 con `permitir` | OK, 0 % de pérdida |
+| `preparar_lan` repetido | `changed=true` y luego `changed=false` |
 
 El ping a `8.8.8.8` desde las LAN pasa por `mt-ansible` → `10.60.30.1` (host) → NAT. Por eso se necesita `lab_up.sh` y una salida real a Internet en el host.
 
@@ -237,13 +240,25 @@ export LAB_PASS_MT_LAB='admin'
 opencode run --agent nwa "mirá el estado de mt-ansible"
 ```
 
+Si el MCP lo arranca un servicio que no hereda el entorno del shell, creá una
+vez el respaldo local (fuera del repositorio, permisos 600):
+
+```bash
+install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+```
+
 Para cambios reales, con el laboratorio arriba:
 
 ```bash
 opencode run --agent nwa "prepará la LAN de mt-ansible"
 # copiar el token que devuelve y aprobarlo en otra terminal
 python scripts/nwa_confirm.py <token>
+# ejecutar con el token en la misma conversación
+opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 ```
+
+> Para la demo usá la TUI o `opencode run` normal. `opencode run --standalone`
+> tiene una carrera de arranque y el agente no ve las herramientas MCP.
 
 El detalle técnico y las limitaciones están en
 [`docs/implementacion.md`](docs/implementacion.md). Las correcciones de texto

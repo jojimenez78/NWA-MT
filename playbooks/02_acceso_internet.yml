@@ -7,15 +7,37 @@
   gather_facts: false
 
   tasks:
-    - name: Validar los parámetros de entrada
+    - name: Validar el formato de los parámetros
       ansible.builtin.assert:
         that:
-          - pc is defined and pc | length > 0
           - accion is defined and accion in ['bloquear', 'permitir']
-          - pc is ansible.utils.ipaddr(lan_red)
+          - pc is defined and pc is string
+          - pc is match('^[0-9]{1,3}(\.[0-9]{1,3}){3}$')
+          - pc.split('.') | map('int') | select('gt', 255) | list | length == 0
         fail_msg: >-
-          Parámetros inválidos: accion debe ser 'bloquear' o 'permitir' y la IP
-          {{ pc | default('(sin definir)') }} debe pertenecer a la LAN del equipo
+          Parámetros inválidos: accion debe ser 'bloquear' o 'permitir' y pc
+          debe ser una IPv4 válida (recibido: {{ pc | default('(sin definir)') }}).
+        quiet: true
+
+    # Se calcula sin ansible.utils.ipaddr para no depender de netaddr.
+    # Convierte la IP y la red a entero y compara el bloque de red.
+    - name: Calcular si la IP pertenece a la LAN
+      ansible.builtin.set_fact:
+        pc_en_lan: >-
+          {%- set o = pc.split('.') | map('int') | list -%}
+          {%- set n = lan_red.split('/') -%}
+          {%- set r = n[0].split('.') | map('int') | list -%}
+          {%- set tam = 2 ** (32 - (n[1] | int)) -%}
+          {%- set ip_int = o[0]*16777216 + o[1]*65536 + o[2]*256 + o[3] -%}
+          {%- set red_int = r[0]*16777216 + r[1]*65536 + r[2]*256 + r[3] -%}
+          {{ (ip_int // tam) == (red_int // tam) }}
+
+    - name: Comprobar que la IP pertenece a la LAN del equipo
+      ansible.builtin.assert:
+        that:
+          - pc_en_lan | bool
+        fail_msg: >-
+          La IP {{ pc }} no pertenece a la LAN de {{ inventory_hostname }}
           ({{ lan_red }}).
         quiet: true
 
@@ -26,7 +48,7 @@
     - name: Consultar si ya existe la regla de bloqueo
       community.routeros.command:
         commands:
-          - ':put [:len [/ip firewall filter find where comment="{{ tag }}"]]'
+          - ':put [:len [/ip firewall filter find where chain="forward" src-address="{{ pc }}" out-interface="{{ wan_if }}" action="drop"]]'
       register: chk_regla
       changed_when: false
 
@@ -51,18 +73,20 @@
     - name: Verificar el estado final de la regla
       community.routeros.command:
         commands:
-          - ':put [:len [/ip firewall filter find where comment="{{ tag }}"]]'
+          - ':put [:len [/ip firewall filter find where chain="forward" src-address="{{ pc }}" out-interface="{{ wan_if }}" action="drop"]]'
       register: ver_regla
       changed_when: false
 
     - name: Comprobar que el estado final es el esperado
       ansible.builtin.assert:
         that:
-          - (accion == 'bloquear' and ver_regla.stdout[0] | trim == '1') or
+          - (accion == 'bloquear' and ver_regla.stdout[0] | trim != '0') or
             (accion == 'permitir' and ver_regla.stdout[0] | trim == '0')
         fail_msg: >-
-          La verificación falló: se esperaba {{ '1 regla' if accion == 'bloquear' else '0 reglas' }}
-          para {{ tag }} y se encontraron {{ ver_regla.stdout[0] | trim }}.
+          La verificación falló: se esperaba
+          {{ 'al menos 1 regla' if accion == 'bloquear' else '0 reglas' }}
+          de drop para {{ pc }} por {{ wan_if }} y se encontraron
+          {{ ver_regla.stdout[0] | trim }}.
         quiet: true
 
     - name: Construir el resultado
@@ -71,7 +95,7 @@
           {{ {'equipo': inventory_hostname,
               'ip': pc,
               'accion': accion,
-              'bloqueada': ver_regla.stdout[0] | trim == '1',
+              'bloqueada': ver_regla.stdout[0] | trim != '0',
               'changed': (add_regla is changed) or (del_regla is changed)} }}
 
     - name: Guardar el resultado para el catálogo MCP

@@ -93,3 +93,20 @@ El caso 3 dice que se parte de un router sin LAN. Para que sea reproducible:
 
 Luego ejecutar `preparar_lan` y comprobar `changed=true` la primera vez y
 `changed=false` la segunda.
+
+## 10. Detalles técnicos que conviene mencionar (opcional)
+
+- **Ancho de terminal de RouterOS.** RouterOS parte la línea de entrada al ancho
+  del terminal (~80 columnas). Sin ajustarlo, un comando largo como el
+  `:foreach` de la auditoría se ecoa partido y no se ejecuta. El inventario usa
+  `ansible_user: "admin+ct511w4098h"` para el grupo `routers`; Netmiko aplica el
+  mismo sufijo por su cuenta.
+- **Paramiko.** RouterOS cierra la conexión si Paramiko prueba primero una llave
+  local. `ansible.cfg` define `[paramiko_connection] look_for_keys = False` para
+  autenticar directo con la contraseña.
+- **Credenciales.** Se leen de `LAB_PASS_MT_LAB`; si el MCP lo arranca un
+  servicio que no hereda el entorno, se usa `~/.nwa/password` (permisos 600,
+  fuera del repositorio). Nunca están en el código ni en el inventario.
+- **Validación.** R4 y R5 se probaron contra RouterOS 7.22.1 en GNS3: bloqueo y
+  permiso de `192.168.100.12` con pérdida/recuperación de ping a `8.8.8.8`, y
+  consumo único del token de aprobación.

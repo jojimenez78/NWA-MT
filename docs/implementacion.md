@@ -37,6 +37,8 @@ Routers MikroTik CHR en GNS3
 | `scripts/test_mcp_offline.py` | Pruebas del MCP y del flujo de aprobación |
 | `scripts/verificar_catalogo.sh` | Verificación offline completa |
 | `scripts/probar_con_lab.sh` | Pruebas contra el laboratorio real |
+| `ansible.cfg` | Paramiko sin llaves locales + sin warnings |
+| `scripts/requirements.txt` | Dependencias Python (Netmiko, PyYAML) |
 | `opencode.json` | Configuración del servidor MCP para OpenCode |
 | `.opencode/agents/nwa.md` | Agente restringido (R1) |
 | `.agents/mcp.json` | Equivalente para Freebuff (respaldo) |
@@ -73,6 +75,26 @@ En la TUI se elige el agente `nwa` en el selector de agentes.
 - La segunda ejecución devuelve `changed=false`.
 - `ruta_default.py` relee la tabla de rutas y devuelve `verificado`.
 
+## Comandos largos y ancho de terminal (hallazgo del laboratorio)
+
+RouterOS parte la línea de entrada al ancho del terminal (80 columnas por
+defecto). El `:foreach` de la auditoría se veía partido en varias líneas y
+RouterOS solo lo ecoaba, sin ejecutarlo. Netmiko lo evita agregando
+`+ct511w4098h` al usuario SSH; el plugin de Ansible no lo hace.
+
+La solución es declarar el sufijo en el inventario, solo para el grupo
+`routers`:
+
+```yaml
+routers:
+  vars:
+    # c=sin color, t=sin autodetectar terminal, 511w=ancho, 4098h=alto
+    ansible_user: "admin+ct511w4098h"
+```
+
+`estado_router.py` quita el sufijo antes de pasarlo a Netmiko, porque Netmiko
+lo agrega por su cuenta (duplicarlo hace fallar la autenticación).
+
 ## R5: aprobación fuera del modelo
 
 Flujo real, no una promesa:
@@ -92,8 +114,14 @@ su cuenta.
 
 ## R6: credenciales y ejecución local
 
-- La contraseña se lee de `LAB_PASS_MT_LAB`; nunca está en el inventario, el
-  código ni el prompt.
+- La contraseña se resuelve en este orden:
+  1. `LAB_PASS_MT_LAB`;
+  2. `~/.nwa/password` (permisos `600`, fuera del repositorio), solo como
+     respaldo para cuando el MCP lo arranca un servicio que no hereda el
+     entorno del shell.
+- El servidor MCP inyecta la credencial en los subprocesos (scripts Python y
+  `ansible-playbook`); el inventario aplica el mismo orden de resolución.
+- Nunca está en el inventario, el código ni el prompt.
 - Todo corre en el host Linux; los routers solo reciben cambios por SSH.
 
 ## Contrato de salida
@@ -123,14 +151,50 @@ export LAB_PASS_MT_LAB='admin'
 ./scripts/probar_con_lab.sh --cambios   # incluye cambios reales
 ```
 
+Si el MCP lo arranca un servicio que no hereda el entorno del shell, se puede
+crear el respaldo local una sola vez:
+
+```bash
+install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+```
+
+Demostración de R5 con el agente (dos terminales o dos pasos):
+
+```bash
+# 1) el agente devuelve la vista previa y el token
+opencode run --agent nwa "bloqueá 192.168.100.12 en mt-ansible"
+# 2) el operador aprueba en SU terminal
+python scripts/nwa_confirm.py <token>
+# 3) el agente ejecuta con el token y vuelve a auditar
+opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
+```
+
+## Validación en el laboratorio (RouterOS 7.22.1)
+
+Ejecutado contra los CHR reales de GNS3:
+
+| Prueba | Resultado |
+|---|---|
+| `estado_router` mt-ansible | `gateway=10.60.30.1`, 7 interfaces |
+| `estado_router` mt-sucursal | `gateway=10.0.12.1`, salida por `ether3` |
+| `auditar_firewall` | JSON con `filter`, `nat`, `ips_bloqueadas` |
+| `preparar_lan` desde cero | 1.ª `changed=true`, 2.ª `changed=false` |
+| `bloquear_internet 192.168.100.12` | `bloqueada=true`; PC2 pierde ping a 8.8.8.8 |
+| `permitir` | `bloqueada=false`; PC2 recupera ping |
+| vista previa sin token | no ejecuta y devuelve token |
+| ejecución sin aprobación | rechazada |
+| token reutilizado | rechazado |
+| PC1 (192.168.100.11) | ping a 8.8.8.8 sin pérdida |
+
 ## Limitaciones conocidas
 
-- Los parsers de `estado_router.py` asumen la salida `print terse` de RouterOS
-  7.x. Están cubiertos por pruebas con fixtures, pero falta validarlos contra
-  los CHR reales.
-- `03_auditar_firewall.yml` usa scripting de RouterOS (`:foreach ... :put`) para
-  producir líneas estables; conviene confirmarlo en la versión 7.22.1 del lab.
+- `opencode run --standalone` tiene una carrera de arranque: el MCP conecta
+  después de que el agente resuelve su lista de herramientas, así que en ese
+  modo el agente no ve las cinco herramientas. Para la demo usar la TUI o
+  `opencode run` normal (servicio de fondo).
 - `mt-sucursal` sale por `ether3` (10.0.12.1); `ether1` es solo gestión.
 - El NAT se define solo por `out-interface`, tal como dice el informe; se quitó
   el `src-address` que tenía el playbook viejo.
 - El agente `nwa` no puede leer `.env` ni salir del directorio del proyecto.
+- `preparar_lan` y `bloquear_internet` verifican el estado real (no solo su
+  propio comentario), así que no duplican reglas preexistentes equivalentes.

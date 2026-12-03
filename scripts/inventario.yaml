@@ -4,9 +4,22 @@ all:
     ansible_network_os: community.routeros.routeros
     ansible_network_cli_ssh_type: paramiko
     ansible_user: admin
-    ansible_password: "{{ lookup('env', 'LAB_PASS_MT_LAB') }}"
+    # Prioridad: variable de entorno. Si el MCP lo arrancó un servicio que no
+    # hereda el entorno del shell, se usa ~/.nwa/password (permisos 600, fuera
+    # del repositorio). Nunca se guarda la contraseña en el código.
+    ansible_password: >-
+      {{ lookup('env', 'LAB_PASS_MT_LAB')
+         or (lookup('file', '~/.nwa/password', errors='ignore') | default('', true) | trim) }}
   children:
     routers:
+      vars:
+        # RouterOS acepta opciones SSH dentro del usuario:
+        #   c=sin colores, t=sin autodetectar terminal, 511w=ancho 511,
+        #   4098h=alto 4098.
+        # Sin "511w", RouterOS parte los comandos largos a ~80 columnas y solo
+        # los ecoa en vez de ejecutarlos. Netmiko hace lo mismo por su cuenta;
+        # estado_router.py quita el sufijo antes de pasarlo a Netmiko.
+        ansible_user: "admin+ct511w4098h"
       hosts:
         mt-ansible:
           ansible_host: 10.60.30.182

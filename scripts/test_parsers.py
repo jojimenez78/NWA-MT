@@ -34,7 +34,9 @@ TERSE_DIRECCIONES = """\
 """
 
 TERSE_RUTA = """\
- 0 ADS  dst-address=0.0.0.0/0 gateway=10.60.30.1%ether1 distance=1
+ 0  As dst-address=0.0.0.0/0 routing-table=main gateway=10.60.30.1 immediate-gw=10.60.30.1%ether1 distance=1
+   DAc dst-address=10.0.12.0/30 routing-table=main gateway=ether3 distance=0
+   DAc dst-address=192.168.100.0/24 routing-table=main gateway=ether2 distance=0
 """
 
 TERSE_SIN_RUTA = ""

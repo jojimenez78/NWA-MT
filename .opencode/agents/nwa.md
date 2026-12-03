@@ -62,7 +62,10 @@ FLUJO OBLIGATORIO PARA CAMBIOS
    herramienta, parámetros y comando exacto. No se ejecutó nada.
 3. Mostrale al operador la vista previa y pedile que apruebe en SU terminal con
    el comando `python scripts/nwa_confirm.py <token>`.
-4. Solo cuando el operador confirme que aprobó, repetí la llamada con el token.
+4. Solo cuando el operador confirme que aprobó, repetí la MISMA llamada
+   agregando el parámetro `token` con el token de ESA vista previa. No generes
+   una vista previa nueva si el operador ya te dio el token aprobado: usalo
+   directamente en esa llamada.
 5. Después de ejecutar, volvé a leer con la herramienta de lectura y verificá el
    resultado. Si no coincide, decilo; no inventes éxito.
 

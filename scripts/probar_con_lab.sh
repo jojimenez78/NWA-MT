@@ -35,12 +35,20 @@ for ip in 10.60.30.182 10.60.30.183 10.60.30.184; do
 done
 
 echo "== 2. SSH a mt-ansible =="
-if ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
-    -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
-    "admin@10.60.30.182" "/system identity print" 2>/dev/null | grep -q name; then
-  echo "  ok   SSH con clave/contraseña del entorno"
+if command -v sshpass >/dev/null 2>&1; then
+  # OpenSSH deshabilita la autenticación por contraseña si no hay DISPLAY ni
+  # terminal (protección contra MITM). sshpass la necesita igual.
+  if DISPLAY="${DISPLAY:-:0}" sshpass -p "$LAB_PASS_MT_LAB" ssh \
+      -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+      -o ConnectTimeout=5 -o PubkeyAuthentication=no \
+      -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+      "admin@10.60.30.182" "/system identity print" 2>/dev/null | grep -q name; then
+    echo "  ok   SSH con contraseña"
+  else
+    echo "  FAIL SSH con contraseña"
+  fi
 else
-  echo "  aviso: SSH interactivo no probado (el laboratorio usa contraseña)"
+  echo "  aviso: sshpass no instalado; SSH se prueba con Netmiko en el paso 3"
 fi
 
 echo "== 3. estado_router (lectura) =="
@@ -51,6 +59,7 @@ SALIDA="$(mktemp)"
 if ansible-playbook -i scripts/inventario.yaml playbooks/03_auditar_firewall.yml \
     -l mt-ansible -e "nwa_salida=$SALIDA" >/tmp/nwa-audit.log 2>&1; then
   cat "$SALIDA"
+  echo
 else
   echo "  FAIL auditar_firewall; ver /tmp/nwa-audit.log" >&2
   tail -20 /tmp/nwa-audit.log >&2
@@ -69,12 +78,12 @@ SALIDA="$(mktemp)"
 ansible-playbook -i scripts/inventario.yaml playbooks/01_preparar_lan.yml \
   -l mt-ansible -e "nwa_salida=$SALIDA" >/tmp/nwa-lan.log 2>&1 || {
     echo "  FAIL preparar_lan; ver /tmp/nwa-lan.log" >&2; tail -20 /tmp/nwa-lan.log >&2; }
-cat "$SALIDA" 2>/dev/null; rm -f "$SALIDA"
+cat "$SALIDA" 2>/dev/null; echo; rm -f "$SALIDA"
 echo "  (segunda ejecución: debería dar changed=false)"
 SALIDA="$(mktemp)"
 ansible-playbook -i scripts/inventario.yaml playbooks/01_preparar_lan.yml \
   -l mt-ansible -e "nwa_salida=$SALIDA" >/tmp/nwa-lan2.log 2>&1 || true
-cat "$SALIDA" 2>/dev/null; rm -f "$SALIDA"
+cat "$SALIDA" 2>/dev/null; echo; rm -f "$SALIDA"
 
 echo
 echo "== 6. bloquear y permitir 192.168.100.12 =="
@@ -84,7 +93,7 @@ for accion in bloquear permitir; do
     -l mt-ansible -e pc=192.168.100.12 -e "accion=$accion" \
     -e "nwa_salida=$SALIDA" >/tmp/nwa-$accion.log 2>&1 || {
       echo "  FAIL $accion; ver /tmp/nwa-$accion.log" >&2; }
-  cat "$SALIDA" 2>/dev/null; rm -f "$SALIDA"
+  cat "$SALIDA" 2>/dev/null; echo; rm -f "$SALIDA"
 done
 
 echo

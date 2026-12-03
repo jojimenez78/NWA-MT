@@ -83,6 +83,22 @@ else
   pasa "no hay contraseñas hardcodeadas"
 fi
 
+if grep -q '511w' scripts/inventario.yaml; then
+  pasa "el inventario configura el ancho de terminal de RouterOS"
+else
+  falla "falta el sufijo 511w en ansible_user"
+fi
+if grep -q 'nwa/password' scripts/inventario.yaml; then
+  pasa "el inventario tiene respaldo de credencial local"
+else
+  falla "el inventario no tiene respaldo de credencial local"
+fi
+if grep -RqsE '^[[:space:]]*[^#[:space:]].*ansible\.utils\.ipaddr' playbooks/; then
+  falla "los playbooks dependen de ansible.utils.ipaddr (requiere netaddr)"
+else
+  pasa "los playbooks no dependen de netaddr"
+fi
+
 echo "== 8. Catálogo MCP =="
 if "$PY" scripts/catalogo_mcp.py --list-tools 2>/dev/null \
     | "$PY" -c 'import json,sys; d=json.load(sys.stdin); assert len(d["tools"])==5' \
