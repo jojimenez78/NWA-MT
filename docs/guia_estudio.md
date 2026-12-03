@@ -1115,3 +1115,6 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ./scripts/nwa_m
 
 Si algo no coincide con esta guía, la fuente de verdad es el código y
 `CONTEXTO_AGENTE.txt`.
+
+Para preparar la exposición y la demo en vivo, continuá con
+[`docs/guion_defensa.md`](guion_defensa.md).

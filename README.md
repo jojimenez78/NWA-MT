@@ -52,7 +52,8 @@ Proyecto-1-ITIEL/
     ├── configuracion_routeros.md
     ├── implementacion.md       # cómo se cumplen R1, R4, R5 y R6
     ├── cambios_informe.md      # texto exacto para corregir el PDF
-    └── guia_estudio.md         # guía paso a paso para aprender el proyecto
+    ├── guia_estudio.md         # guía paso a paso para aprender el proyecto
+    └── guion_defensa.md        # libreto operativo para la demo en vivo
 ```
 
 ---
@@ -264,5 +265,6 @@ opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 El detalle técnico y las limitaciones están en
 [`docs/implementacion.md`](docs/implementacion.md). Si querés aprender el
 proyecto desde cero, con explicaciones y ejercicios, seguí
-[`docs/guia_estudio.md`](docs/guia_estudio.md). Las correcciones de texto para el
-informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
+[`docs/guia_estudio.md`](docs/guia_estudio.md). Para preparar la demo en vivo,
+usá [`docs/guion_defensa.md`](docs/guion_defensa.md). Las correcciones de texto
+para el informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
