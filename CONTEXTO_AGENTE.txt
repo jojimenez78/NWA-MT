@@ -29,8 +29,8 @@ REPOSITORIO Y GIT
 -----------------
 Ruta local: /home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL
 GitHub:     git@github.com:jojimenez78/NWA-MT.git (SSH, rama main)
-Último commit subido: cbf61f1.
-Hay cambios de esta sesión SIN commitear (ver "PENDIENTE").
+Último commit subido: 876da14 (árbol de trabajo limpio).
+La parte técnica quedó validada y commiteada.
 
 LABORATORIO
 -----------
@@ -136,13 +136,11 @@ install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
 
 PENDIENTE
 ---------
-1. Commit y push de los cambios de esta sesión (ansible.cfg, inventario,
-   playbooks 01/02/03, estado_router, catalogo_mcp, probar_con_lab,
-   verificar_catalogo, agente nwa, docs).
-2. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
+1. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
    ruta de sucursal, typo "probada", "preliminar", nombre, portada).
-3. Exportar la presentación a PDF y renombrar archivos según el enunciado.
-4. Ensayar la demo y tener video/capturas de respaldo.
+2. Exportar la presentación a PDF y renombrar archivos según el enunciado.
+3. Ensayar la demo y tener video/capturas de respaldo.
+4. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
 
 ADVERTENCIAS
 ------------
