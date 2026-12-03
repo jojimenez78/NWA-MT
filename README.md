@@ -1,6 +1,6 @@
 # Proyecto 1 ITIEL — Topología GNS3
 
-Escenario del **Capítulo 5** del documento `Proyecto_1_Final_ITIEL.docx` ("Agente de IA para administrar routers MikroTik con Python y Ansible").
+Escenario del **Capítulo 5** del documento `P1 Final Grupo10-Jose Alonso JImenez Garcia.pdf` ("NWA-MT: agente de IA para administrar routers MikroTik con Python y Ansible").
 
 Empresa pequeña con sede principal y sucursal:
 
@@ -27,14 +27,31 @@ El host Linux donde corren los scripts es también **host-control** y **gateway*
 ```
 Proyecto-1-ITIEL/
 ├── Proyecto-1-ITIEL.gns3       # topología (nodos y enlaces)
-├── project-files/              # discos de los CHR, VPCS/Docker y switch
+├── project-files/              # discos de los CHR y del switch (no se versiona)
 ├── README.md
+├── CONTEXTO_AGENTE.txt         # estado del proyecto para traspaso entre agentes
+├── opencode.json               # servidor MCP del catálogo
+├── .opencode/agents/nwa.md     # agente restringido (R1)
+├── .agents/mcp.json            # configuración equivalente para Freebuff
+├── playbooks/
+│   ├── 01_preparar_lan.yml     # IP de gateway + NAT (consulta y verifica)
+│   ├── 02_acceso_internet.yml  # bloquear/permitir una IP de la LAN
+│   └── 03_auditar_firewall.yml # lectura de filter y NAT
 ├── scripts/
+│   ├── estado_router.py        # lectura por Netmiko
+│   ├── ruta_default.py         # ruta por defecto idempotente
+│   ├── catalogo_mcp.py         # servidor MCP con las 5 herramientas
+│   ├── nwa_confirm.py          # aprobación humana fuera del modelo (R5)
+│   ├── nwa_mcp.sh              # arranca el MCP con el Python del proyecto
+│   ├── inventario.yaml         # inventario Ansible (§5.6)
 │   ├── lab_up.sh               # crea tap-lab1, IP .1/24, forwarding y NAT
 │   ├── lab_down.sh             # elimina el TAP y el NAT del laboratorio
-│   └── inventario.yaml         # inventario Ansible de ejemplo (§5.6)
+│   ├── verificar_catalogo.sh   # pruebas offline
+│   └── probar_con_lab.sh       # pruebas contra GNS3
 └── docs/
-    └── configuracion_routeros.md
+    ├── configuracion_routeros.md
+    ├── implementacion.md       # cómo se cumplen R1, R4, R5 y R6
+    └── cambios_informe.md      # texto exacto para corregir el PDF
 ```
 
 ---
@@ -182,3 +199,52 @@ El ping a `8.8.8.8` desde las LAN pasa por `mt-ansible` → `10.60.30.1` (host) 
 - Los discos de los CHR son **linked clones** de `chr-7.22.1.img`: si movés el proyecto a otra máquina, esa imagen debe existir en `~/GNS3/images/QEMU/`.
 - Si necesitás reiniciar la configuración de un CHR, en `docs/configuracion_routeros.md` están los comandos aplicados.
 - El NAT del laboratorio vive en su propia tabla nft (`ip lab_nat`), así que `lab_down.sh` no toca otras reglas del sistema.
+
+---
+
+## 8. Catálogo del agente (NWA-MT)
+
+El agente **no ejecuta comandos libres**: solo puede llamar cinco herramientas
+expuestas por un servidor MCP local. La restricción la aplica OpenCode a nivel de
+permisos (agente `nwa`: `shell` y `edit` denegados).
+
+| Herramienta | Tipo | Parámetros |
+|---|---|---|
+| `estado_router` | lectura | `equipo` |
+| `auditar_firewall` | lectura | `equipo` |
+| `ruta_default` | cambio | `equipo`, `gateway`, `token` |
+| `bloquear_internet` | cambio | `equipo`, `ip`, `accion`, `token` |
+| `preparar_lan` | cambio | `equipo`, `token` |
+
+Las herramientas de cambio funcionan en **dos fases**:
+
+1. La primera llamada devuelve una vista previa y un token, sin ejecutar nada.
+2. El operador aprueba en su terminal:
+
+   ```bash
+   python scripts/nwa_confirm.py <token>
+   ```
+
+3. El agente repite la llamada con el token. El servidor MCP valida que la
+   aprobación exista, sea de esa herramienta y no haya vencido (180 s), y la
+   consume.
+
+### Puesta en marcha
+
+```bash
+export LAB_PASS_MT_LAB='admin'
+./scripts/verificar_catalogo.sh        # no requiere laboratorio
+opencode run --agent nwa "mirá el estado de mt-ansible"
+```
+
+Para cambios reales, con el laboratorio arriba:
+
+```bash
+opencode run --agent nwa "prepará la LAN de mt-ansible"
+# copiar el token que devuelve y aprobarlo en otra terminal
+python scripts/nwa_confirm.py <token>
+```
+
+El detalle técnico y las limitaciones están en
+[`docs/implementacion.md`](docs/implementacion.md). Las correcciones de texto
+para el informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).

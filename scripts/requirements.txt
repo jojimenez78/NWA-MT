@@ -1,0 +1,9 @@
+# Dependencias Python del catálogo NWA-MT.
+# Instalar en el .venv del proyecto:
+#   /home/josejim74/Proyecto#1-ITIEL/.venv/bin/pip install -r scripts/requirements.txt
+#
+# Ansible NO va acá: se usa el del sistema (ansible-core + community.routeros
+# + ansible.utils). El servidor MCP no necesita el paquete "mcp": implementa
+# JSON-RPC sobre stdio con la biblioteca estándar.
+netmiko>=4.4
+PyYAML>=6.0

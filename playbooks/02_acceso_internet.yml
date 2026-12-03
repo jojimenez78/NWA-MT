@@ -1,0 +1,87 @@
+---
+# Deniega o permite el acceso a Internet de una IP de la LAN.
+# Uso: ansible-playbook playbooks/02_acceso_internet.yml -l <equipo> -e pc=<ip> -e accion=<bloquear|permitir>
+# Corresponde a la herramienta "bloquear_internet" del catálogo NWA-MT.
+- name: Denegar o permitir Internet a una IP de la LAN
+  hosts: routers
+  gather_facts: false
+
+  tasks:
+    - name: Validar los parámetros de entrada
+      ansible.builtin.assert:
+        that:
+          - pc is defined and pc | length > 0
+          - accion is defined and accion in ['bloquear', 'permitir']
+          - pc is ansible.utils.ipaddr(lan_red)
+        fail_msg: >-
+          Parámetros inválidos: accion debe ser 'bloquear' o 'permitir' y la IP
+          {{ pc | default('(sin definir)') }} debe pertenecer a la LAN del equipo
+          ({{ lan_red }}).
+        quiet: true
+
+    - name: Definir el comentario estable de la regla
+      ansible.builtin.set_fact:
+        tag: "bloqueo-{{ pc }}"
+
+    - name: Consultar si ya existe la regla de bloqueo
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip firewall filter find where comment="{{ tag }}"]]'
+      register: chk_regla
+      changed_when: false
+
+    - name: Crear la regla drop hacia Internet
+      community.routeros.command:
+        commands:
+          - '/ip firewall filter add chain=forward src-address={{ pc }} out-interface={{ wan_if }} action=drop comment="{{ tag }}"'
+      register: add_regla
+      when:
+        - accion == 'bloquear'
+        - chk_regla.stdout[0] | trim == '0'
+
+    - name: Borrar la regla de bloqueo
+      community.routeros.command:
+        commands:
+          - '/ip firewall filter remove [find comment="{{ tag }}"]'
+      register: del_regla
+      when:
+        - accion == 'permitir'
+        - chk_regla.stdout[0] | trim != '0'
+
+    - name: Verificar el estado final de la regla
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip firewall filter find where comment="{{ tag }}"]]'
+      register: ver_regla
+      changed_when: false
+
+    - name: Comprobar que el estado final es el esperado
+      ansible.builtin.assert:
+        that:
+          - (accion == 'bloquear' and ver_regla.stdout[0] | trim == '1') or
+            (accion == 'permitir' and ver_regla.stdout[0] | trim == '0')
+        fail_msg: >-
+          La verificación falló: se esperaba {{ '1 regla' if accion == 'bloquear' else '0 reglas' }}
+          para {{ tag }} y se encontraron {{ ver_regla.stdout[0] | trim }}.
+        quiet: true
+
+    - name: Construir el resultado
+      ansible.builtin.set_fact:
+        nwa_resultado: >-
+          {{ {'equipo': inventory_hostname,
+              'ip': pc,
+              'accion': accion,
+              'bloqueada': ver_regla.stdout[0] | trim == '1',
+              'changed': (add_regla is changed) or (del_regla is changed)} }}
+
+    - name: Guardar el resultado para el catálogo MCP
+      ansible.builtin.copy:
+        content: "{{ nwa_resultado | to_json }}"
+        dest: "{{ nwa_salida }}"
+        mode: "0600"
+      delegate_to: localhost
+      when: nwa_salida is defined
+
+    - name: Emitir el resultado JSON
+      ansible.builtin.debug:
+        msg: "NWA_JSON {{ nwa_resultado | to_json }}"

@@ -1,0 +1,75 @@
+---
+# Auditoría de solo lectura del firewall de UN router MikroTik.
+# Uso: ansible-playbook playbooks/03_auditar_firewall.yml -l <equipo>
+# Corresponde a la herramienta "auditar_firewall" del catálogo NWA-MT.
+- name: Auditar el firewall y el NAT de un router MikroTik
+  hosts: routers
+  gather_facts: false
+
+  tasks:
+    # RouterOS no devuelve JSON de forma estable entre versiones, así que se
+    # emite una línea por regla con campos separados por "|" y se normaliza
+    # en Ansible. Formato: comment|action|chain|src-address
+    - name: Leer las reglas de filtro
+      community.routeros.command:
+        commands:
+          - >-
+            :foreach i in=[/ip firewall filter find] do={:put ([/ip firewall filter get $i comment] . "|" . [/ip firewall filter get $i action] . "|" . [/ip firewall filter get $i chain] . "|" . [/ip firewall filter get $i src-address])}
+      register: fw_filter
+      changed_when: false
+
+    - name: Leer las reglas de NAT
+      community.routeros.command:
+        commands:
+          - >-
+            :foreach i in=[/ip firewall nat find] do={:put ([/ip firewall nat get $i comment] . "|" . [/ip firewall nat get $i action] . "|" . [/ip firewall nat get $i chain] . "|" . [/ip firewall nat get $i out-interface])}
+      register: fw_nat
+      changed_when: false
+
+    - name: Normalizar las reglas de filtro
+      ansible.builtin.set_fact:
+        reglas_filter: >-
+          {{ reglas_filter | default([]) + [{'comment': item[0],
+                                             'action': item[1],
+                                             'chain': item[2],
+                                             'src': item[3]}] }}
+      loop: "{{ fw_filter.stdout_lines | select('ne', '') | map('split', '|') | list }}"
+
+    - name: Normalizar las reglas de NAT
+      ansible.builtin.set_fact:
+        reglas_nat: >-
+          {{ reglas_nat | default([]) + [{'comment': item[0],
+                                          'action': item[1],
+                                          'chain': item[2],
+                                          'out_interface': item[3]}] }}
+      loop: "{{ fw_nat.stdout_lines | select('ne', '') | map('split', '|') | list }}"
+
+    - name: Derivar las IPs bloqueadas
+      ansible.builtin.set_fact:
+        ips_bloqueadas: >-
+          {{ reglas_filter | default([])
+             | selectattr('action', 'equalto', 'drop')
+             | selectattr('comment', 'match', '^bloqueo-')
+             | map(attribute='comment')
+             | map('regex_replace', '^bloqueo-', '')
+             | list }}
+
+    - name: Construir el resultado
+      ansible.builtin.set_fact:
+        nwa_resultado: >-
+          {{ {'equipo': inventory_hostname,
+              'filter': reglas_filter | default([]),
+              'nat': reglas_nat | default([]),
+              'ips_bloqueadas': ips_bloqueadas | default([])} }}
+
+    - name: Guardar el resultado para el catálogo MCP
+      ansible.builtin.copy:
+        content: "{{ nwa_resultado | to_json }}"
+        dest: "{{ nwa_salida }}"
+        mode: "0600"
+      delegate_to: localhost
+      when: nwa_salida is defined
+
+    - name: Emitir el resultado JSON
+      ansible.builtin.debug:
+        msg: "NWA_JSON {{ nwa_resultado | to_json }}"

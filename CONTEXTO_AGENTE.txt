@@ -1,0 +1,143 @@
+====================================================================
+CONTEXTO DEL PROYECTO NWA-MT — traspaso entre agentes
+Actualizado: 2026-12-02
+====================================================================
+
+QUÉ ES
+-------
+Proyecto 1 de ITIEL (Redes programables, UTN Sede San Carlos, Grupo 10).
+Diseño e implementación de un agente de IA que administra routers MikroTik
+en GNS3 usando SOLO un catálogo cerrado de scripts Python y playbooks Ansible,
+con confirmación humana y verificación.
+
+Nombre oficial: NWA-MT  (la presentación vieja dice "NetAgent-MT": hay que
+unificarlo).
+
+REPOSITORIO
+-----------
+Ruta local:  /home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL
+GitHub:      git@github.com:jojimenez78/NWA-MT.git  (SSH, rama main)
+Último commit antes de esta sesión: 4051e99 "Initial commit: NWA-MT..."
+El repo remoto estaba vacío y el primer push ya se hizo correctamente.
+.gitignore excluye project-files/ (discos qcow2), .venv/, *.log, __pycache__.
+
+ESTADO DEL LABORATORIO (importante)
+-----------------------------------
+- GNS3 2.2.61 instalado. CHR 7.22.1 en ~/GNS3/images/QEMU/.
+- Alpine latest en Docker. KVM y docker activos.
+- Ansible core 2.18.18, community.routeros 3.14.0, ansible.utils 5.1.2.
+- Netmiko 4.8.0 y Paramiko 5.1.0 SOLO en /home/josejim74/Proyecto#1-ITIEL/.venv
+  (el python3 del sistema NO tiene netmiko).
+- El laboratorio estaba APAGADO: no hay gns3server ni tap-lab1.
+- Para levantarlo: abrir Proyecto-1-ITIEL.gns3 en GNS3 y Start all; después
+  sudo ./scripts/lab_up.sh (pide contraseña; no se puede automatizar sin sudo -n).
+- Credenciales CHR: admin / admin. Exportar LAB_PASS_MT_LAB='admin'.
+
+DECISIÓN CLAVE: OPENCODE EN VEZ DE FREEBUFF
+-------------------------------------------
+R1 exige que el agente NO tenga herramienta de comando libre.
+Con Freebuff eso no se puede garantizar:
+  - freebuff --help NO tiene --agent (verificado en la máquina).
+  - El agente raíz base3 conserva run_terminal_command y write_file.
+  - .agents/*.ts se cargan como subagentes, no reemplazan la raíz.
+  - --agent existe en Codebuff, no en Freebuff.
+Por eso el agente ahora es OpenCode (v2.1.4), que sí permite negar shell/edit
+por agente en el harness. Freebuff usa el mismo modelo, así que la calidad no
+cambia; lo que cambia es la garantía técnica.
+
+QUÉ SE IMPLEMENTÓ EN ESTA SESIÓN
+--------------------------------
+playbooks/
+  01_preparar_lan.yml      IP de gateway + NAT masquerade, consulta antes,
+                           verifica después, emite JSON.
+  02_acceso_internet.yml   Bloquea/permite una IP, valida que pertenezca a
+                           lan_red (ansible.utils.ipaddr), verifica, JSON.
+  03_auditar_firewall.yml  Lectura de filter y nat, deriva ips_bloqueadas.
+
+scripts/
+  estado_router.py         Netmiko, JSON con hostname/version/uptime/
+                           interfaces/direcciones/gateway.
+  ruta_default.py          Ruta 0.0.0.0/0 idempotente; si existe otro gateway
+                           devuelve "conflicto" y NO sobrescribe.
+  nwa_confirm.py           Aprobación humana: crea ~/.nwa/approvals/<token>.json
+                           (vence en 180 s). Tiene --listar, --si, --revocar.
+  catalogo_mcp.py          Servidor MCP stdio sin dependencias externas.
+                           5 herramientas, validación contra inventario,
+                           flujo de dos fases (token + aprobación externa).
+  nwa_mcp.sh               Arranca el MCP con el Python del .venv.
+  test_parsers.py          5 pruebas de parsers RouterOS (pasan).
+  test_mcp_offline.py      Prueba initialize/tools/list, validaciones, vista
+                           previa, rechazo sin aprobación y consumo del token
+                           (10 comprobaciones, pasan).
+  verificar_catalogo.sh    21 comprobaciones offline (pasan: 21 ok, 0 fallos).
+  probar_con_lab.sh        Pruebas reales contra GNS3 (requiere lab arriba).
+  inventario.yaml          Grupo routers; mt-sucursal ahora tiene
+                           wan_if=ether3 y wan_gw=10.0.12.1; se agregó
+                           ansible_network_cli_ssh_type=paramiko.
+
+opencode.json              Servidor MCP "nwa" (local, stdio, codemode=false).
+.opencode/agents/nwa.md    Agente primario restringido: niega shell, edit,
+                           subagentes y acceso externo; solo permite read/glob/
+                           grep/question y las herramientas nwa_*.
+.agents/mcp.json           Equivalente para Freebuff (respaldo, no garantiza R1).
+
+docs/implementacion.md     Cómo se cumplen R1, R4, R5 y R6 + cómo probar.
+docs/cambios_informe.md    Texto exacto para corregir el PDF.
+
+CÓMO SE CUMPLEN R1 Y R5 AHORA
+-----------------------------
+R1: el agente "nwa" corre con permisos del harness que niegan shell y edición.
+    El MCP solo expone 5 herramientas y valida parámetros. Verificado:
+    "mcp connected server=nwa tools=5" en el log de OpenCode, y una llamada real
+    a nwa_estado_router devolvió el error correcto (faltaba LAB_PASS_MT_LAB).
+R5: primera llamada de cambio => vista previa + token, NO ejecuta.
+    El operador corre `python scripts/nwa_confirm.py <token>` en su terminal.
+    La segunda llamada exige la aprobación, valida herramienta y vencimiento,
+    y la consume. El agente no puede crear ese archivo (no tiene shell/write).
+
+COMANDOS CLAVE
+--------------
+cd /home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL
+
+# Verificación offline (no necesita laboratorio)
+./scripts/verificar_catalogo.sh
+
+# Config del agente / MCP
+opencode debug agents | grep -A5 '"id": "nwa"'
+opencode run --agent nwa "revisá el estado de mt-ansible"
+
+# Demo con laboratorio
+sudo ./scripts/lab_up.sh
+export LAB_PASS_MT_LAB='admin'
+./scripts/probar_con_lab.sh
+
+# Cambio con confirmación (ejemplo)
+# 1) el agente pide preparar_lan(mt-ansible) -> devuelve token
+# 2) python scripts/nwa_confirm.py <token>
+# 3) el agente repite preparar_lan(mt-ansible, token=<token>)
+
+PENDIENTE
+---------
+1. Probar los 3 playbooks y los 2 scripts contra los CHR reales (el lab estaba
+   apagado). Los parsers están probados con fixtures, no con RouterOS 7.22.1.
+2. Confirmar que `community.routeros.command` acepta el scripting `:foreach`
+   usado en 03_auditar_firewall.yml.
+3. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
+   ruta de sucursal, typo "probada", "preliminar", nombre, portada).
+4. Exportar la presentación a PDF y renombrar archivos según el enunciado.
+5. Ensayar la demo y tener video/capturas de respaldo.
+
+ADVERTENCIAS
+------------
+- La ruta del proyecto contiene '#': citar siempre en bash.
+- No commitear project-files/ (ya ignorado).
+- No hardcodear contraseñas: solo LAB_PASS_MT_LAB.
+- Si se exporta LAB_PASS_MT_LAB después de que el servicio de OpenCode arrancó,
+  usar `opencode --standalone` o reiniciar el servicio para que el MCP lo vea.
+- El agente nwa no puede leer .env ni salir del proyecto (por diseño).
+
+HISTORIAL DE GIT
+----------------
+Se aplastaron 3 commits repetidos "first commit" en uno solo y se quitaron
+3 líneas duplicadas "# NWA-MT" del final del README. El remote pasó de HTTPS a
+SSH con `git remote set-url origin git@github.com:jojimenez78/NWA-MT.git`.

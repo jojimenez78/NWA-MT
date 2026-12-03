@@ -1,0 +1,74 @@
+---
+# Prepara la LAN de UN router MikroTik. El equipo se elige con: -l <equipo>
+# Corresponde a la herramienta "preparar_lan" del catálogo NWA-MT.
+- name: Preparar la LAN y el NAT de un router MikroTik
+  hosts: routers
+  gather_facts: false
+
+  tasks:
+    - name: Consultar si ya existe la IP del gateway
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip address find where address="{{ lan_gw }}" interface="{{ lan_if }}"]]'
+      register: chk_ip
+      changed_when: false
+
+    - name: Asignar la IP de gateway a la LAN
+      community.routeros.command:
+        commands:
+          - '/ip address add address={{ lan_gw }} interface={{ lan_if }} comment="lan-gw"'
+      register: add_ip
+      when: chk_ip.stdout[0] | trim == '0'
+
+    - name: Consultar si ya existe el NAT masquerade
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip firewall nat find where comment="nat-lan"]]'
+      register: chk_nat
+      changed_when: false
+
+    - name: Crear el NAT masquerade por la WAN
+      community.routeros.command:
+        commands:
+          - '/ip firewall nat add chain=srcnat out-interface={{ wan_if }} action=masquerade comment="nat-lan"'
+      register: add_nat
+      when: chk_nat.stdout[0] | trim == '0'
+
+    - name: Verificar que la IP del gateway quedó configurada
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip address find where address="{{ lan_gw }}" interface="{{ lan_if }}"]]'
+      register: ver_ip
+      changed_when: false
+      failed_when: ver_ip.stdout[0] | trim == '0'
+
+    - name: Verificar que el NAT quedó configurado
+      community.routeros.command:
+        commands:
+          - ':put [:len [/ip firewall nat find where comment="nat-lan"]]'
+      register: ver_nat
+      changed_when: false
+      failed_when: ver_nat.stdout[0] | trim == '0'
+
+    - name: Construir el resultado
+      ansible.builtin.set_fact:
+        nwa_resultado: >-
+          {{ {'equipo': inventory_hostname,
+              'lan_if': lan_if,
+              'lan_gw': lan_gw,
+              'lan_red': lan_red,
+              'wan_if': wan_if,
+              'nat': true,
+              'changed': (add_ip is changed) or (add_nat is changed)} }}
+
+    - name: Guardar el resultado para el catálogo MCP
+      ansible.builtin.copy:
+        content: "{{ nwa_resultado | to_json }}"
+        dest: "{{ nwa_salida }}"
+        mode: "0600"
+      delegate_to: localhost
+      when: nwa_salida is defined
+
+    - name: Emitir el resultado JSON
+      ansible.builtin.debug:
+        msg: "NWA_JSON {{ nwa_resultado | to_json }}"

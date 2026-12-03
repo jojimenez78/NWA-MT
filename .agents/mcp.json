@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nwa": {
+      "command": "bash",
+      "args": ["scripts/nwa_mcp.sh"]
+    }
+  }
+}
