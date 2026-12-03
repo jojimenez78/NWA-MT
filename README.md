@@ -51,7 +51,8 @@ Proyecto-1-ITIEL/
 └── docs/
     ├── configuracion_routeros.md
     ├── implementacion.md       # cómo se cumplen R1, R4, R5 y R6
-    └── cambios_informe.md      # texto exacto para corregir el PDF
+    ├── cambios_informe.md      # texto exacto para corregir el PDF
+    └── guia_estudio.md         # guía paso a paso para aprender el proyecto
 ```
 
 ---
@@ -261,5 +262,7 @@ opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 > tiene una carrera de arranque y el agente no ve las herramientas MCP.
 
 El detalle técnico y las limitaciones están en
-[`docs/implementacion.md`](docs/implementacion.md). Las correcciones de texto
-para el informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
+[`docs/implementacion.md`](docs/implementacion.md). Si querés aprender el
+proyecto desde cero, con explicaciones y ejercicios, seguí
+[`docs/guia_estudio.md`](docs/guia_estudio.md). Las correcciones de texto para el
+informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).

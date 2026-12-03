@@ -108,6 +108,7 @@ opencode.json              Servidor MCP "nwa" local (stdio, codemode=false).
 .agents/mcp.json           Equivalente para Freebuff (respaldo, no garantiza R1).
 docs/implementacion.md     R1/R4/R5/R6, hallazgos, validación y limitaciones.
 docs/cambios_informe.md    Texto exacto para corregir el PDF.
+docs/guia_estudio.md       Guía paso a paso para aprender y ejecutar el proyecto.
 AGENTS.md                  Reglas cortas para agentes de código.
 
 CÓMO PROBAR
