@@ -1,6 +1,7 @@
 # Informe breve de implementación — NWA-MT
 
 **Proyecto 1 de ITIEL** — Redes programables, UTN Sede San Carlos, Grupo 10.
+**Autor:** Jose Alonso Jiménez García.
 
 ## 1. Resumen
 

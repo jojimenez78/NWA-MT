@@ -60,7 +60,7 @@ Proyecto-1-ITIEL/
     ├── cambios_informe.md      # texto exacto para corregir el PDF
     ├── guia_estudio.md         # guía paso a paso para aprender el proyecto
     ├── guion_defensa.md        # libreto operativo para la defensa
-    └── guion_video.md          # libreto de grabación del video grupal
+    └── guion_video.md          # libreto de grabación del video de defensa
 ```
 
 ---
@@ -273,8 +273,8 @@ El detalle técnico y las limitaciones están en
 [`docs/implementacion.md`](docs/implementacion.md). Si querés aprender el
 proyecto desde cero, con explicaciones y ejercicios, seguí
 [`docs/guia_estudio.md`](docs/guia_estudio.md). Para preparar la defensa, usá
-[`docs/guion_defensa.md`](docs/guion_defensa.md); para grabar el video grupal,
-[`docs/guion_video.md`](docs/guion_video.md). Las correcciones de texto para el
+[`docs/guion_defensa.md`](docs/guion_defensa.md); para grabar el video de
+defensa, [`docs/guion_video.md`](docs/guion_video.md). Las correcciones de texto para el
 informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
 
 ### Antes de grabar el video

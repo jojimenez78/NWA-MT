@@ -470,14 +470,14 @@ No hace falta revertir en vivo; podés hacerlo después.
 
 Si la defensa combina presentación y demo, usá pocas diapositivas:
 
-1. **Título:** NWA-MT, Proyecto 1 ITIEL, integrantes.
+1. **Título:** NWA-MT, Proyecto 1 ITIEL, Jose Alonso Jiménez García.
 2. **Problema y objetivo:** administrar MikroTik con IA de forma controlada.
 3. **Arquitectura:** OpenCode → MCP → Ansible/Netmiko → routers.
 4. **R1:** catálogo cerrado y permisos del agente.
 5. **R5:** flujo de dos fases con token y aprobación externa.
 6. **Laboratorio:** topología, routers, VLANs y hosts.
 7. **Resultados:** 24 ok, bloqueo/permiso verificado, idempotencia.
-8. **Demo en vivo:** pasar a la terminal.
+8. **Demo:** video grabado; pasar a la terminal o al video.
 
 La diapositiva 8 es la más importante: no la llenes de texto. Que se vea la
 pantalla.
@@ -621,9 +621,10 @@ Pasá al plan de respaldo:
 
 ---
 
-## 10. Reparto de roles (si son varios)
+## 10. Reparto de roles (video unipersonal)
 
-Si defienden entre 3–4 personas:
+El video lo graba **Jose Alonso Jiménez García**, que hace los cuatro papeles
+desde ventanas separadas:
 
 | Rol | Responsabilidad |
 |---|---|
@@ -632,8 +633,10 @@ Si defienden entre 3–4 personas:
 | **Aprobador** | Ejecuta `nwa_confirm.py` en la Terminal B y confirma |
 | **Verificador** | Muestra los ping de PC1/PC2 y la auditoría |
 
-El aprobador debe ser una persona distinta del operador del agente: refuerza la
-idea de separación de roles de R5.
+R5 se mantiene porque la aprobación ocurre fuera del agente: el agente no tiene
+shell ni escritura y no puede crear el archivo de aprobación. En el video, Jose
+opera ambas terminales; en un despliegue real, el aprobador debería ser otra
+persona (separación de funciones).
 
 ---
 

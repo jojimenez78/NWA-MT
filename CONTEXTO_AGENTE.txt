@@ -163,9 +163,9 @@ PENDIENTE
 1. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
    ruta de sucursal, typo "probada", "preliminar", nombre, portada).
 2. Exportar la presentación a PDF y renombrar archivos según el enunciado.
-3. Completar en docs/guion_video.md los nombres reales de los integrantes.
-4. Grabar el video por escenas y guardar logs/nwa-sesion.jsonl + sesión.
-5. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
+3. Grabar el video unipersonal (Jose Alonso Jiménez García) por escenas y
+   guardar logs/nwa-sesion.jsonl + sesión exportada.
+4. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
 
 ADVERTENCIAS
 ------------

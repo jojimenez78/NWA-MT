@@ -2,8 +2,13 @@
 
 Este documento es el **libreto de grabación**. La defensa será un video grabado
 en una reunión de Meet, no una demo en vivo en clase. El objetivo es que los tres
-casos de P1 se vean completos, con la participación de todos los integrantes y
-con evidencia de trazabilidad.
+casos de P1 se vean completos, con evidencia de trazabilidad.
+
+El video es **unipersonal**: lo graba y lo narra **Jose Alonso Jiménez García**,
+que alterna los papeles de narrador, operador, aprobador y verificador desde
+ventanas separadas. La separación de roles de R5 se mantiene porque la
+aprobación ocurre fuera del agente; en un despliegue real, la haría otra
+persona.
 
 > **Regla de oro:** el agente propone, el operador aprueba, el MCP ejecuta y
 > verifica. En el video se tiene que ver ese ciclo, no solo el resultado final.
@@ -40,9 +45,9 @@ El video debe mostrar, como mínimo:
 
 | Aspecto | Recomendación |
 |---|---|
-| Herramienta | Meet grupal con grabación |
+| Herramienta | Meet con grabación |
 | Duración | **16–20 minutos** |
-| Integrantes | 3–4, todos hablan y operan al menos una parte |
+| Integrantes | **1**: Jose Alonso Jiménez García |
 | Edición | Se puede cortar la espera del agente; no se puede simular la ejecución |
 | Pantalla | 1920×1080, fuente grande, notificaciones cerradas |
 | Entregable | Video + `logs/` + código + informe breve |
@@ -148,7 +153,7 @@ Checklist de pantalla:
 - [ ] Terminal A en la raíz del proyecto.
 - [ ] Terminal B en la raíz del proyecto.
 - [ ] Pestañas personales cerradas.
-- [ ] Meet con todos los integrantes y grabación activa.
+- [ ] Meet iniciado y grabación activa.
 - [ ] Grabar 30 segundos de prueba y revisar audio/pantalla.
 
 ### 3.6 Tokens y estado limpio
@@ -234,22 +239,28 @@ Debe dar **100 % de pérdida**.
 
 ---
 
-## 5. Reparto de roles
+## 5. Reparto de roles (video unipersonal)
 
-Ajustá los nombres a los integrantes reales. Si son 3, unificá narrador y logs.
+Jose Alonso Jiménez García hace los cuatro papeles, pero **en ventanas
+distintas** y con una secuencia clara:
 
 | Rol | Quién | Responsabilidad |
 |---|---|---|
-| **Narrador** | Integrante 1 | Contexto, arquitectura, R1, cierre y preguntas |
-| **Operador del agente** | Integrante 2 | Escribe los pedidos en la TUI y muestra los JSON |
-| **Aprobador** | Integrante 3 | Ejecuta `nwa_confirm.py` en la Terminal B y confirma |
-| **Verificador / logs** | Integrante 4 | Muestra los ping, la auditoría y `ver_log.py` |
+| **Narrador** | Jose | Contexto, arquitectura, R1, cierre y preguntas |
+| **Operador del agente** | Jose, Terminal A | Escribe los pedidos en la TUI y muestra los JSON |
+| **Aprobador** | Jose, Terminal B | Ejecuta `nwa_confirm.py`, revisa el comando y confirma |
+| **Verificador / logs** | Jose, consolas y Terminal B | Muestra los ping, la auditoría y `ver_log.py` |
 
-El **aprobador debe ser una persona distinta del operador**. Eso refuerza R5:
-el que pide el cambio no es el que lo autoriza.
+**Cómo se mantiene R5 con una sola persona:** el agente no puede crear la
+aprobación porque no tiene shell ni escritura. La aprobación se hace en la
+Terminal B, fuera del alcance del agente, y el token se consume una sola vez.
+Que en el video la misma persona opere ambas terminales no cambia la garantía
+técnica: el agente sigue sin poder autoaprobarse. En un despliegue real, el
+aprobador debería ser otra persona (separación de funciones).
 
-Todos deben hablar al menos una vez. El profesor quiere ver dominio del grupo,
-no un solo expositor.
+Para que el video no sea monótono, alterná tomas: cámara, pantalla de la TUI,
+Terminal B, consola de PC1/PC2/PC-SUC y diapositiva de cierre. Grabá por escenas
+y uní después; no necesitás una sola toma continua.
 
 ---
 
@@ -257,13 +268,13 @@ no un solo expositor.
 
 | Escena | Tiempo | Quién | Qué se muestra |
 |---|---|---|---|
-| 0 | 0:00–2:00 | Narrador | Título, problema, arquitectura, topología |
-| 1 | 2:00–4:00 | Narrador + operador | R1: sin shell; catálogo de 5 herramientas |
-| 2 | 4:00–8:00 | Operador + aprobador + verificador | Caso 1: bloquear PC2, verificar, revertir |
-| 3 | 8:00–12:00 | Operador + aprobador + verificador | Caso 3: LAN desde cero e idempotencia |
-| 4 | 12:00–16:00 | Operador + aprobador + verificador | Caso 2: sucursal sin Internet |
-| 5 | 16:00–18:00 | Verificador / logs | Trazabilidad: JSONL y sesión exportada |
-| 6 | 18:00–20:00 | Narrador | Cierre: R1, R4, R5, R6 y pruebas |
+| 0 | 0:00–2:00 | Jose, narrador | Título, problema, arquitectura, topología |
+| 1 | 2:00–4:00 | Jose, narrador y operador | R1: sin shell; catálogo de 5 herramientas |
+| 2 | 4:00–8:00 | Jose: operador, aprobador y verificador | Caso 1: bloquear PC2, verificar, revertir |
+| 3 | 8:00–12:00 | Jose: operador, aprobador y verificador | Caso 3: LAN desde cero e idempotencia |
+| 4 | 12:00–16:00 | Jose: operador, aprobador y verificador | Caso 2: sucursal sin Internet |
+| 5 | 16:00–18:00 | Jose, verificador / logs | Trazabilidad: JSONL y sesión exportada |
+| 6 | 18:00–20:00 | Jose, narrador | Cierre: R1, R4, R5, R6 y pruebas |
 
 Si el tiempo aprieta, recortá la escena 1 a 1 minuto y la escena 5 a 1 minuto.
 No recortes la verificación de los casos.
@@ -274,7 +285,7 @@ No recortes la verificación de los casos.
 
 ### Escena 0 — Contexto (0:00–2:00)
 
-**Quién:** narrador. Comparte pantalla con una diapositiva.
+**Quién:** Jose, narrador. Comparte pantalla con una diapositiva.
 
 **Decí:**
 
@@ -303,7 +314,7 @@ No te extiendas. El jurado ya leyó el informe.
 
 ### Escena 1 — R1: el agente no tiene shell (2:00–4:00)
 
-**Quién:** narrador y operador.
+**Quién:** Jose, narrador y operador.
 
 **Opción A — mostrar la configuración:**
 
@@ -673,7 +684,7 @@ Repetí `ruta_default` con el mismo gateway. Debe devolver:
 
 ### Escena 5 — Trazabilidad y logs (16:00–18:00)
 
-**Quién:** verificador. Comparte la Terminal B.
+**Quién:** Jose, verificador. Comparte la Terminal B.
 
 **Decí:**
 
@@ -857,7 +868,7 @@ Pasá al respaldo:
 - [ ] Revocar tokens pendientes.
 - [ ] Exportar la sesión con `./scripts/exportar_sesion.sh`.
 - [ ] Guardar `logs/nwa-sesion.jsonl`.
-- [ ] Revisar que el video muestre los tres casos y a todos los integrantes.
+- [ ] Revisar que el video muestre los tres casos y la secuencia de aprobación.
 - [ ] Nombrar el archivo según lo pida el profesor
   (`P1_Presentacion_Grupo10.mp4` o el nombre acordado).
 - [ ] Subir el video y adjuntar código, informe breve y logs.
@@ -869,7 +880,7 @@ Pasá al respaldo:
 | Pregunta | Respuesta corta |
 |---|---|
 | ¿El agente puede ejecutar cualquier comando? | No. No tiene shell ni edición; solo las 5 herramientas del catálogo. La restricción la aplica el harness. |
-| ¿Quién aprueba los cambios? | El operador, en su terminal, con `nwa_confirm.py`. El agente no puede crear la aprobación. |
+| ¿Quién aprueba los cambios? | Una persona fuera del agente, en su terminal, con `nwa_confirm.py`. En el video lo hace Jose desde la Terminal B; el agente no puede crear la aprobación. En producción debería ser otra persona. |
 | ¿Se puede reutilizar el token? | No. Se consume al ejecutar y además vence. |
 | ¿Cómo evitan que el agente invente? | Parámetros validados contra el inventario, herramientas acotadas y verificación posterior contra el router. |
 | ¿Qué pasa si el router no responde? | La herramienta devuelve un error controlado; el agente lo muestra y no declara éxito. |
