@@ -1,8 +1,9 @@
 # Guion para grabar el video de NWA-MT
 
 Este documento es el **libreto de grabación**. La defensa será un video grabado
-en una reunión de Meet, no una demo en vivo en clase. El objetivo es que los tres
-casos de P1 se vean completos, con evidencia de trazabilidad.
+localmente (pantalla + micrófono), no una demo en vivo en clase ni una reunión de
+Meet. El objetivo es que los tres casos de P1 se vean completos, con evidencia de
+trazabilidad.
 
 El video es **unipersonal**: lo graba y lo narra **Jose Alonso Jiménez García**,
 que alterna los papeles de narrador, operador, aprobador y verificador desde
@@ -45,7 +46,7 @@ El video debe mostrar, como mínimo:
 
 | Aspecto | Recomendación |
 |---|---|
-| Herramienta | Meet con grabación |
+| Herramienta | OBS Studio o Kooha (pantalla + micrófono) |
 | Duración | **16–20 minutos** |
 | Integrantes | **1**: Jose Alonso Jiménez García |
 | Edición | Se puede cortar la espera del agente; no se puede simular la ejecución |
@@ -131,7 +132,15 @@ install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná C
 Debe terminar con **0 fallos**. No grabes esta salida completa; mostrala al
 final en el cierre.
 
-### 3.5 Ventanas y pantalla
+### 3.5 Grabación, ventanas y pantalla
+
+**No hace falta Meet.** Grabás localmente pantalla + micrófono:
+
+- **OBS Studio** (recomendado): fuente `Screen Capture (PipeWire)` + fuente
+  `Audio Input Capture` con tu micrófono. No agregues audio del sistema.
+- **Kooha** (más simple): pantalla + micrófono en una sola toma.
+- Grabá en **MKV**, 1080p y 30 fps. Usá auriculares y probá 30 segundos.
+- Si usás OBS, asigná atajos para iniciar y detener la grabación.
 
 Prepará este escritorio:
 
@@ -153,7 +162,7 @@ Checklist de pantalla:
 - [ ] Terminal A en la raíz del proyecto.
 - [ ] Terminal B en la raíz del proyecto.
 - [ ] Pestañas personales cerradas.
-- [ ] Meet iniciado y grabación activa.
+- [ ] Grabadora iniciada y micrófono probado.
 - [ ] Grabar 30 segundos de prueba y revisar audio/pantalla.
 
 ### 3.6 Tokens y estado limpio

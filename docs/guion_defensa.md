@@ -4,7 +4,7 @@ Este documento es el **libreto operativo** para la defensa. No explica la teorí
 (para eso está `docs/guia_estudio.md`): dice qué preparar, en qué orden hacer
 clic, qué comandos ejecutar, qué decir y qué hacer si algo falla.
 
-> Si la defensa es un **video grabado** en Meet, usá
+> Si la defensa es un **video grabado** (pantalla + micrófono), usá
 > [`docs/guion_video.md`](guion_video.md): tiene el reparto de roles, el orden
 > de escenas, los prompts exactos y el preflight `scripts/preflight_video.sh`.
 
