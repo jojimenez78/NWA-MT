@@ -280,6 +280,7 @@ informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
 ### Antes de grabar el video
 
 ```bash
+opencode service restart              # una vez, para cargar el MCP nuevo
 ./scripts/preflight_video.sh          # debe terminar en LISTO PARA GRABAR
 python3 scripts/ver_log.py --ultimos 40
 ./scripts/exportar_sesion.sh          # exporta la sesión más reciente a logs/

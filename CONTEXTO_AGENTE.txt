@@ -153,19 +153,20 @@ opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 # Si el servicio no hereda el entorno, crear el respaldo una vez:
 install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 
-# Antes de grabar el video
+# Antes de grabar el video (reiniciar el MCP una vez, antes de abrir la TUI)
+opencode service restart
 ./scripts/preflight_video.sh              # debe decir LISTO PARA GRABAR
 python3 scripts/ver_log.py --ultimos 40   # línea de tiempo de la sesión
 ./scripts/exportar_sesion.sh              # exporta la sesión a logs/
 
 PENDIENTE
 ---------
-1. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
-   ruta de sucursal, typo "probada", "preliminar", nombre, portada).
-2. Exportar la presentación a PDF y renombrar archivos según el enunciado.
-3. Grabar el video unipersonal (Jose Alonso Jiménez García) por escenas y
+1. Grabar el video unipersonal (Jose Alonso Jiménez García) por escenas y
    guardar logs/nwa-sesion.jsonl + sesión exportada.
-4. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
+2. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
+
+El informe PDF y la presentación no son prioritarios para esta entrega. Si se
+retoman, las correcciones están en docs/cambios_informe.md.
 
 ADVERTENCIAS
 ------------
