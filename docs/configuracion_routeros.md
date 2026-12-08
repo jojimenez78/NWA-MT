@@ -1,6 +1,6 @@
 # Configuración RouterOS aplicada
 
-Contraseña de los tres equipos: `admin` (usuario `admin`).
+Usuario de los tres equipos: `admin`. La contraseña se guarda en `~/.nwa/password` (permisos 600) y no se documenta.
 La configuración está guardada en los discos de los CHR; estos comandos son la referencia para reconstruirla o revisarla.
 
 ## mt-ansible (central)

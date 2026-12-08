@@ -1,6 +1,6 @@
 ====================================================================
 CONTEXTO DEL PROYECTO NWA-MT — traspaso entre agentes
-Actualizado: 2026-12-02 (validado contra el laboratorio GNS3)
+Actualizado: 2026-12-07 (video de defensa y trazabilidad)
 ====================================================================
 
 QUÉ ES
@@ -29,8 +29,10 @@ REPOSITORIO Y GIT
 -----------------
 Ruta local: /home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL
 GitHub:     git@github.com:jojimenez78/NWA-MT.git (SSH, rama main)
-Último commit subido: 876da14 (árbol de trabajo limpio).
-La parte técnica quedó validada y commiteada.
+Último commit: 64efd2a (guion de defensa).
+Hay cambios sin commitear: guion de video, preflight, logging JSONL,
+exportación de sesión y documentación actualizada. No commitear
+Proyecto-1-ITIEL.gns3 (GNS3 lo reescribe al abrir/guardar).
 
 LABORATORIO
 -----------
@@ -38,7 +40,7 @@ LABORATORIO
   PC-SUC) + mt-sw1.
 - Host: tap-lab1 UP con 10.60.30.1/24; NAT en la tabla nft "lab_nat".
 - Levantar: abrir Proyecto-1-ITIEL.gns3, Start all y `sudo ./scripts/lab_up.sh`.
-- Credenciales CHR: admin/admin. IPs de gestión .182 (mt-ansible), .183
+- Credenciales CHR: usuario admin; contraseña en ~/.nwa/password. IPs de gestión .182 (mt-ansible), .183
   (mt-sucursal), .184 (mt-sw1).
 - IPs LAN: PC1 .11, PC2 .12 (192.168.100.0/24); PC-INV .10 (192.168.20.0/24);
   SRV .10 (192.168.30.0/24); PC-SUC .10 (192.168.200.0/24).
@@ -67,6 +69,10 @@ HALLAZGOS QUE NO HAY QUE ROMPER
    forward/src-address/out-interface. No se guían solo por el comentario, así
    no duplican reglas preexistentes.
 7. NAT solo con out-interface, como dice el informe. Se quitó src-address.
+8. MCP CACHEADO. El servicio de OpenCode reutiliza el proceso catalogo_mcp.py.
+   Después de cambiar scripts hay que reiniciar el servicio
+   (`opencode service restart`) o cerrar y abrir OpenCode; si no, el agente usa
+   el código viejo y no escribe el logging. El preflight lo detecta.
 
 DECISIÓN CLAVE: OPENCODE EN VEZ DE FREEBUFF
 -------------------------------------------
@@ -91,9 +97,17 @@ scripts/
                            devuelve "conflicto" y NO sobrescribe.
   nwa_confirm.py           Aprobación humana: ~/.nwa/approvals/<token>.json
                            (180 s). Opciones --listar, --si, --revocar.
+                           Registra aprobación, rechazo y revocación en el JSONL.
   catalogo_mcp.py          Servidor MCP stdio, 5 herramientas, validación,
                            flujo de dos fases, inyección de credencial.
+                           Registra vista previa, lectura, ejecución y error.
+  nwa_log.py               Logger JSONL compartido (logs/nwa-sesion.jsonl).
+                           Trunca el token y lo hashea; nunca guarda la clave.
+  ver_log.py               Visor legible del JSONL (--ultimos, --evento,
+                           --herramienta, --json).
   nwa_mcp.sh               Arranca el MCP con el Python del .venv.
+  preflight_video.sh       Verificación completa antes de grabar el video.
+  exportar_sesion.sh       Exporta una sesión de OpenCode a logs/.
   test_parsers.py          5 pruebas de parsers RouterOS.
   test_mcp_offline.py      Pruebas del MCP y del flujo R5 (10 comprobaciones).
   verificar_catalogo.sh    24 comprobaciones offline.
@@ -107,9 +121,12 @@ opencode.json              Servidor MCP "nwa" local (stdio, codemode=false).
                            read/glob/grep/question y nwa_*.
 .agents/mcp.json           Equivalente para Freebuff (respaldo, no garantiza R1).
 docs/implementacion.md     R1/R4/R5/R6, hallazgos, validación y limitaciones.
+docs/informe_implementacion.md  Informe breve para entregar con el video.
 docs/cambios_informe.md    Texto exacto para corregir el PDF.
 docs/guia_estudio.md       Guía paso a paso para aprender y ejecutar el proyecto.
-docs/guion_defensa.md      Libreto operativo de la demo en vivo (defensa).
+docs/guion_defensa.md      Libreto operativo de la defensa.
+docs/guion_video.md        Libreto de grabación: roles, escenas, prompts y plan B.
+logs/README.md             Qué contiene la evidencia y cómo verla.
 AGENTS.md                  Reglas cortas para agentes de código.
 
 CÓMO PROBAR
@@ -121,7 +138,7 @@ cd /home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL
 
 # Con laboratorio
 sudo ./scripts/lab_up.sh
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ./scripts/probar_con_lab.sh              # solo lectura
 ./scripts/probar_con_lab.sh --cambios    # cambios reales e idempotencia
 
@@ -134,15 +151,21 @@ python scripts/nwa_confirm.py <token>
 opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 
 # Si el servicio no hereda el entorno, crear el respaldo una vez:
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
+
+# Antes de grabar el video
+./scripts/preflight_video.sh              # debe decir LISTO PARA GRABAR
+python3 scripts/ver_log.py --ultimos 40   # línea de tiempo de la sesión
+./scripts/exportar_sesion.sh              # exporta la sesión a logs/
 
 PENDIENTE
 ---------
 1. Corregir el PDF con docs/cambios_informe.md (R1, R5, changed, PCs Alpine,
    ruta de sucursal, typo "probada", "preliminar", nombre, portada).
 2. Exportar la presentación a PDF y renombrar archivos según el enunciado.
-3. Ensayar la demo y tener video/capturas de respaldo.
-4. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
+3. Completar en docs/guion_video.md los nombres reales de los integrantes.
+4. Grabar el video por escenas y guardar logs/nwa-sesion.jsonl + sesión.
+5. Unificar el nombre: la PPTX dice NetAgent-MT; lo oficial es NWA-MT.
 
 ADVERTENCIAS
 ------------

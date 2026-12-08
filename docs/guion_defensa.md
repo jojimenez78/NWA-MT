@@ -4,6 +4,10 @@ Este documento es el **libreto operativo** para la defensa. No explica la teorí
 (para eso está `docs/guia_estudio.md`): dice qué preparar, en qué orden hacer
 clic, qué comandos ejecutar, qué decir y qué hacer si algo falla.
 
+> Si la defensa es un **video grabado** en Meet, usá
+> [`docs/guion_video.md`](guion_video.md): tiene el reparto de roles, el orden
+> de escenas, los prompts exactos y el preflight `scripts/preflight_video.sh`.
+
 > **Regla de oro:** el agente no escribe comandos en el router. Invoca una de las
 > cinco herramientas del catálogo; el servidor MCP ejecuta el playbook o el
 > script. Vos, como operador, solo aprobás el cambio con el token.
@@ -65,7 +69,7 @@ sudo ./scripts/lab_up.sh
 - [ ] Respaldo `~/.nwa/password` con permisos `600`.
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ls -l ~/.nwa/password
 ```
 
@@ -73,7 +77,7 @@ Si no existe el respaldo:
 
 ```bash
 mkdir -p ~/.nwa
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 ```
 
 ### 2.3 Pruebas rápidas
@@ -555,7 +559,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ./scripts/nwa_m
 ### 8.2 Error de credencial o SSH
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ls -l ~/.nwa/password
 ```
 
@@ -638,7 +642,7 @@ idea de separación de roles de R5.
 ```bash
 # 0. Ubicarse y credencial
 cd "/home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL"
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 
 # 1. Verificar laboratorio
 ip -br addr show tap-lab1

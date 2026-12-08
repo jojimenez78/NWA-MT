@@ -12,3 +12,7 @@ project-files/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Evidencia local de la sesión (se comparte manualmente, no se versiona)
+logs/*.jsonl
+logs/*.json

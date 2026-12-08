@@ -8,7 +8,7 @@ aprobación que el servidor MCP exige antes de ejecutar.
 
 Uso:
     python scripts/nwa_confirm.py <token>          # pide confirmación interactiva
-    python scripts/nwa_confirm.py <token> --si     # aprueba sin preguntar
+    python scripts/nwa_confirm.py <token> --si     # solo pruebas automatizadas
     python scripts/nwa_confirm.py --listar          # cambios pendientes
     python scripts/nwa_confirm.py <token> --revocar # elimina una aprobación
 """
@@ -16,11 +16,14 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import re
 import sys
 import time
 from pathlib import Path
+
+import nwa_log
 
 NWA_HOME = Path.home() / ".nwa"
 PENDIENTES = NWA_HOME / "pending"
@@ -34,6 +37,13 @@ def leer_json(ruta: Path) -> dict | None:
             return json.load(fh)
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def operador() -> str:
+    try:
+        return getpass.getuser()
+    except Exception:
+        return "desconocido"
 
 
 def listar_pendientes() -> int:
@@ -83,6 +93,14 @@ def aprobar(token: str, asumir_si: bool) -> int:
             print("\nCancelado.")
             return 1
         if respuesta not in ("s", "si", "sí", "y", "yes"):
+            nwa_log.registrar(
+                "rechazo",
+                herramienta=datos.get("tool"),
+                parametros=datos.get("args"),
+                token=token,
+                operador=operador(),
+                comando=datos.get("comando"),
+            )
             print("Cambio NO aprobado. El archivo de aprobación no se creó.")
             return 1
 
@@ -94,6 +112,14 @@ def aprobar(token: str, asumir_si: bool) -> int:
             "tool": datos.get("tool"),
             "aprobado": time.time(),
         }, fh)
+    nwa_log.registrar(
+        "aprobacion",
+        herramienta=datos.get("tool"),
+        parametros=datos.get("args"),
+        token=token,
+        operador=operador(),
+        comando=datos.get("comando"),
+    )
     print(f"Aprobado. El agente puede ejecutar el cambio (token {token}).")
     print("La aprobación vence en 180 segundos y se consume al ejecutarse.")
     return 0
@@ -103,12 +129,21 @@ def revocar(token: str) -> int:
     if not PATRON_TOKEN.match(token):
         print("Token inválido.", file=sys.stderr)
         return 2
+    datos = leer_json(PENDIENTES / f"{token}.json") or {}
     eliminado = False
     for carpeta in (APROBACIONES, PENDIENTES):
         ruta = carpeta / f"{token}.json"
         if ruta.is_file():
             ruta.unlink()
             eliminado = True
+    if eliminado:
+        nwa_log.registrar(
+            "revocacion",
+            herramienta=datos.get("tool"),
+            parametros=datos.get("args"),
+            token=token,
+            operador=operador(),
+        )
     print("Aprobación revocada." if eliminado else "No había nada que revocar.")
     return 0
 
@@ -119,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("token", nargs="?", help="Token devuelto por el agente")
     parser.add_argument("--si", dest="asumir_si", action="store_true",
-                        help="Aprueba sin preguntar (para demostraciones).")
+                        help="Aprueba sin preguntar (solo pruebas automatizadas).")
     parser.add_argument("--listar", action="store_true",
                         help="Muestra los cambios pendientes.")
     parser.add_argument("--revocar", action="store_true",

@@ -42,18 +42,25 @@ Proyecto-1-ITIEL/
 │   ├── ruta_default.py         # ruta por defecto idempotente
 │   ├── catalogo_mcp.py         # servidor MCP con las 5 herramientas
 │   ├── nwa_confirm.py          # aprobación humana fuera del modelo (R5)
+│   ├── nwa_log.py              # registro JSONL de la sesión (trazabilidad)
+│   ├── ver_log.py              # visor legible de logs/nwa-sesion.jsonl
 │   ├── nwa_mcp.sh              # arranca el MCP con el Python del proyecto
 │   ├── inventario.yaml         # inventario Ansible (§5.6)
 │   ├── lab_up.sh               # crea tap-lab1, IP .1/24, forwarding y NAT
 │   ├── lab_down.sh             # elimina el TAP y el NAT del laboratorio
+│   ├── preflight_video.sh      # comprueba todo antes de grabar el video
+│   ├── exportar_sesion.sh      # exporta una sesión de OpenCode a logs/
 │   ├── verificar_catalogo.sh   # pruebas offline
 │   └── probar_con_lab.sh       # pruebas contra GNS3
+├── logs/                       # evidencia local (JSONL y sesión; no se versiona)
 └── docs/
     ├── configuracion_routeros.md
     ├── implementacion.md       # cómo se cumplen R1, R4, R5 y R6
+    ├── informe_implementacion.md # informe breve para entregar con el video
     ├── cambios_informe.md      # texto exacto para corregir el PDF
     ├── guia_estudio.md         # guía paso a paso para aprender el proyecto
-    └── guion_defensa.md        # libreto operativo para la demo en vivo
+    ├── guion_defensa.md        # libreto operativo para la defensa
+    └── guion_video.md          # libreto de grabación del video grupal
 ```
 
 ---
@@ -78,10 +85,10 @@ Proyecto-1-ITIEL/
 
 3. **Arrancar todos los nodos** (botón *Start all*). El primer arranque de los CHR puede tardar; los siguientes son rápidos porque la configuración queda guardada en los discos `project-files/qemu/<uuid>/hda_disk.qcow2`.
 
-4. **Credenciales de los CHR**: usuario `admin`, contraseña `admin`.
+4. **Credenciales de los CHR**: usuario `admin`; la contraseña se guarda en `~/.nwa/password` (600) y no se documenta.
 
    ```bash
-   export LAB_PASS_MT_LAB='admin'
+   read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
    ```
 
 5. **Probar desde el host** (con `tap-lab1` arriba):
@@ -92,7 +99,7 @@ Proyecto-1-ITIEL/
    ping -c 3 10.60.30.183             # mt-sucursal
    ping -c 3 10.60.30.184             # mt-sw1
 
-   ssh admin@10.60.30.182             # contraseña: admin
+   ssh admin@10.60.30.182             # la contraseña está en ~/.nwa/password
    ssh admin@10.60.30.182 "/system identity print"
    ```
 
@@ -237,7 +244,7 @@ Las herramientas de cambio funcionan en **dos fases**:
 ### Puesta en marcha
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ./scripts/verificar_catalogo.sh        # no requiere laboratorio
 opencode run --agent nwa "mirá el estado de mt-ansible"
 ```
@@ -246,7 +253,7 @@ Si el MCP lo arranca un servicio que no hereda el entorno del shell, creá una
 vez el respaldo local (fuera del repositorio, permisos 600):
 
 ```bash
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 ```
 
 Para cambios reales, con el laboratorio arriba:
@@ -265,6 +272,19 @@ opencode run -c --agent nwa "ya aprobé <token>; ejecutá y verificá"
 El detalle técnico y las limitaciones están en
 [`docs/implementacion.md`](docs/implementacion.md). Si querés aprender el
 proyecto desde cero, con explicaciones y ejercicios, seguí
-[`docs/guia_estudio.md`](docs/guia_estudio.md). Para preparar la demo en vivo,
-usá [`docs/guion_defensa.md`](docs/guion_defensa.md). Las correcciones de texto
-para el informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
+[`docs/guia_estudio.md`](docs/guia_estudio.md). Para preparar la defensa, usá
+[`docs/guion_defensa.md`](docs/guion_defensa.md); para grabar el video grupal,
+[`docs/guion_video.md`](docs/guion_video.md). Las correcciones de texto para el
+informe están en [`docs/cambios_informe.md`](docs/cambios_informe.md).
+
+### Antes de grabar el video
+
+```bash
+./scripts/preflight_video.sh          # debe terminar en LISTO PARA GRABAR
+python3 scripts/ver_log.py --ultimos 40
+./scripts/exportar_sesion.sh          # exporta la sesión más reciente a logs/
+```
+
+Los eventos de la sesión (vista previa, aprobación, ejecución, lectura y error)
+quedan en `logs/nwa-sesion.jsonl`. La carpeta `logs/` no se versiona: se comparte
+manualmente como evidencia.

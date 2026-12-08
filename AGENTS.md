@@ -33,3 +33,8 @@ Debe terminar con `0 fallos`. Lo que requiera el laboratorio se prueba con
 Para la demo del agente usá la TUI o `opencode run` normal. `opencode run
 --standalone` tiene una carrera de arranque y el agente no ve las herramientas
 MCP.
+
+Antes de grabar, `./scripts/preflight_video.sh` debe terminar en
+`LISTO PARA GRABAR`. Si cambiaste scripts del MCP, reiniciá el servicio con
+`opencode service restart`: OpenCode reutiliza el proceso viejo y no carga el
+logging nuevo.

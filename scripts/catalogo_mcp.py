@@ -32,6 +32,7 @@ import uuid
 from pathlib import Path
 
 import estado_router
+import nwa_log
 
 BASE = Path(__file__).resolve().parent.parent
 INVENTARIO = BASE / "scripts" / "inventario.yaml"
@@ -46,6 +47,12 @@ TTL_APROBACION = 180    # segundos de validez de la aprobación
 
 PATRON_TOKEN = re.compile(r"^[0-9a-f]{32}$")
 PATRON_IPV4 = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+
+HERRAMIENTAS_CAMBIO = {"ruta_default", "bloquear_internet", "preparar_lan"}
+
+# Último subproceso ejecutado por una herramienta. Se usa para guardar las
+# últimas líneas de stdout/stderr en el registro de la sesión.
+ULTIMO_PROCESO: subprocess.CompletedProcess | None = None
 
 
 class ErrorCatalogo(Exception):
@@ -131,8 +138,10 @@ def entorno() -> dict:
 
 
 def ejecutar(comando: list[str], timeout: int = 240) -> subprocess.CompletedProcess:
+    global ULTIMO_PROCESO
+    ULTIMO_PROCESO = None
     try:
-        return subprocess.run(
+        ULTIMO_PROCESO = subprocess.run(
             comando,
             cwd=str(BASE),
             env=entorno(),
@@ -140,12 +149,21 @@ def ejecutar(comando: list[str], timeout: int = 240) -> subprocess.CompletedProc
             text=True,
             timeout=timeout,
         )
+        return ULTIMO_PROCESO
     except FileNotFoundError as exc:
         raise ErrorCatalogo(f"No se encontró el ejecutable: {comando[0]}") from exc
     except subprocess.TimeoutExpired as exc:
         raise ErrorCatalogo(
             f"El comando excedió {timeout} s: {' '.join(comando)}"
         ) from exc
+
+
+def _limpiar_salida(texto: str) -> str:
+    """Quita la contraseña de la salida antes de guardarla en el log."""
+    password = estado_router.leer_password()
+    if password:
+        texto = texto.replace(password, "***")
+    return texto
 
 
 def ejecutar_script(nombre: str, argumentos: list[str]) -> dict:
@@ -210,6 +228,13 @@ def crear_pendiente(tool: str, args: dict, comando: str) -> dict:
     }
     with (PENDIENTES / f"{token}.json").open("w", encoding="utf-8") as fh:
         json.dump(datos, fh, ensure_ascii=False)
+    nwa_log.registrar(
+        "preview",
+        herramienta=tool,
+        parametros=args,
+        comando=comando,
+        token=token,
+    )
     return {
         "estado": "pendiente_confirmacion",
         "token": token,
@@ -259,6 +284,11 @@ def consumir_aprobacion(token: str, tool: str) -> None:
 
     ruta_aprobacion.unlink(missing_ok=True)
     ruta_pendiente.unlink(missing_ok=True)
+    nwa_log.registrar(
+        "consumo_aprobacion",
+        herramienta=tool,
+        token=token,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -504,9 +534,39 @@ def responder(peticion: dict) -> dict | None:
         nombre = params.get("name")
         argumentos = params.get("arguments") or {}
         if nombre not in HERRAMIENTAS:
+            nwa_log.registrar(
+                "error",
+                herramienta=str(nombre),
+                parametros=argumentos,
+                motivo=f"Herramienta desconocida: {nombre}",
+            )
             return error(ident, -32602, f"Herramienta desconocida: {nombre}")
+        inicio = time.monotonic()
         try:
             resultado = HERRAMIENTAS[nombre]["funcion"](argumentos)
+            duracion = int((time.monotonic() - inicio) * 1000)
+            if resultado.get("estado") != "pendiente_confirmacion":
+                fase = (
+                    "ejecucion"
+                    if nombre in HERRAMIENTAS_CAMBIO and argumentos.get("token")
+                    else "lectura"
+                )
+                proceso = ULTIMO_PROCESO
+                nwa_log.registrar(
+                    fase,
+                    herramienta=nombre,
+                    parametros=argumentos,
+                    resultado=resultado,
+                    changed=resultado.get("changed"),
+                    verificado=resultado.get("verificado"),
+                    duracion_ms=duracion,
+                    stdout=_limpiar_salida(
+                        (proceso.stdout or "") if proceso else ""
+                    ),
+                    stderr=_limpiar_salida(
+                        (proceso.stderr or "") if proceso else ""
+                    ),
+                )
             return {
                 "jsonrpc": "2.0",
                 "id": ident,
@@ -519,6 +579,13 @@ def responder(peticion: dict) -> dict | None:
                 },
             }
         except (ErrorCatalogo, ValueError) as exc:
+            nwa_log.registrar(
+                "error",
+                herramienta=nombre,
+                parametros=argumentos,
+                motivo=str(exc),
+                duracion_ms=int((time.monotonic() - inicio) * 1000),
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": ident,
@@ -534,6 +601,13 @@ def responder(peticion: dict) -> dict | None:
                 },
             }
         except Exception as exc:  # nunca tumbar el servidor por una llamada
+            nwa_log.registrar(
+                "error",
+                herramienta=nombre,
+                parametros=argumentos,
+                motivo=f"Error inesperado: {exc}",
+                duracion_ms=int((time.monotonic() - inicio) * 1000),
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": ident,

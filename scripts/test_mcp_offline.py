@@ -13,14 +13,23 @@ Uso: ../.venv/bin/python scripts/test_mcp_offline.py
 
 from __future__ import annotations
 
+import atexit
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 SCRIPT = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT))
+
+# La suite no debe contaminar logs/nwa-sesion.jsonl (evidencia real de la demo).
+_LOG_PRUEBA = Path(tempfile.gettempdir()) / "nwa-test-offline.jsonl"
+_LOG_PRUEBA.unlink(missing_ok=True)
+os.environ["NWA_LOG"] = str(_LOG_PRUEBA)
+atexit.register(lambda: _LOG_PRUEBA.unlink(missing_ok=True))
 
 import catalogo_mcp  # noqa: E402
 

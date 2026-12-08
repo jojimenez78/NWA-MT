@@ -2,7 +2,7 @@
 # Pruebas contra el laboratorio GNS3 real.
 # Requisitos: GNS3 con los nodos arrancados y tap-lab1 arriba (scripts/lab_up.sh).
 # Uso:
-#   export LAB_PASS_MT_LAB='admin'
+#   read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 #   ./scripts/probar_con_lab.sh             # solo lectura
 #   ./scripts/probar_con_lab.sh --cambios   # incluye preparar_lan y bloqueo
 set -uo pipefail

@@ -282,7 +282,7 @@ ansible-galaxy collection install community.routeros
 Para esta sesión de shell:
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ```
 
 Respaldo local, una sola vez (útil si el MCP lo arranca un servicio que no
@@ -290,7 +290,7 @@ hereda el entorno):
 
 ```bash
 mkdir -p ~/.nwa
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 ```
 
 Verificar permisos:
@@ -300,8 +300,8 @@ ls -l ~/.nwa/password
 # -rw------- ... /home/usuario/.nwa/password
 ```
 
-> La contraseña `admin` es la del laboratorio, no una credencial real. Aun así,
-> el repositorio no debe contenerla.
+> La contraseña del laboratorio no es una credencial real, pero tampoco se
+> documenta: vive en `~/.nwa/password` (600), fuera del repositorio.
 
 ---
 
@@ -742,7 +742,7 @@ Pruebas individuales:
 Con GNS3 arriba y `tap-lab1` configurado:
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 
 # solo lectura
 ./scripts/probar_con_lab.sh
@@ -886,10 +886,10 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ./scripts/nwa_m
 ### “Falta la credencial”
 
 ```bash
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 # o
 mkdir -p ~/.nwa
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 ```
 
 ### “El token expiró”
@@ -1031,7 +1031,7 @@ un equipo inexistente: lo rechaza porque no está en el inventario.
 cd "/home/josejim74/Proyecto#1-ITIEL/Proyecto-1-ITIEL"
 
 # Credencial
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 
 # Laboratorio
 sudo ./scripts/lab_up.sh

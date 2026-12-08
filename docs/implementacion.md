@@ -58,7 +58,7 @@ Forma de ejecución restringida:
 
 ```bash
 cd Proyecto-1-ITIEL
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 opencode run --agent nwa "revisá el estado de mt-ansible"
 ```
 
@@ -146,7 +146,7 @@ Con laboratorio:
 ```bash
 sudo ./scripts/lab_up.sh          # requiere contraseña
 # En GNS3: abrir Proyecto-1-ITIEL.gns3 y Start all
-export LAB_PASS_MT_LAB='admin'
+read -rsp 'Contraseña del laboratorio: ' LAB_PASS_MT_LAB; echo; export LAB_PASS_MT_LAB
 ./scripts/probar_con_lab.sh
 ./scripts/probar_con_lab.sh --cambios   # incluye cambios reales
 ```
@@ -155,7 +155,7 @@ Si el MCP lo arranca un servicio que no hereda el entorno del shell, se puede
 crear el respaldo local una sola vez:
 
 ```bash
-install -m 600 /dev/stdin ~/.nwa/password <<<'admin'
+install -m 600 /dev/stdin ~/.nwa/password   # pegá la contraseña y presioná Ctrl-D
 ```
 
 Demostración de R5 con el agente (dos terminales o dos pasos):
