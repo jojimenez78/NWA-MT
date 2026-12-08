@@ -1,5 +1,9 @@
 # Guion para grabar el video de NWA-MT
 
+> **Para grabar:** usá [`guion_video_directo.md`](guion_video_directo.md). Es la
+> versión corta, ordenada por los seis puntos del profesor. Este documento queda
+> como referencia detallada y plan B.
+
 Este documento es el **libreto de grabación**. La defensa será un video grabado
 localmente (pantalla + micrófono), no una demo en vivo en clase ni una reunión de
 Meet. El objetivo es que los tres casos de P1 se vean completos, con evidencia de

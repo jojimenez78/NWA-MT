@@ -125,7 +125,8 @@ docs/informe_implementacion.md  Informe breve para entregar con el video.
 docs/cambios_informe.md    Texto exacto para corregir el PDF.
 docs/guia_estudio.md       Guía paso a paso para aprender y ejecutar el proyecto.
 docs/guion_defensa.md      Libreto operativo de la defensa.
-docs/guion_video.md        Libreto de grabación: roles, escenas, prompts y plan B.
+docs/guion_video.md        Libreto detallado: roles, escenas, prompts y plan B.
+docs/guion_video_directo.md Guion corto para leer y grabar (6 puntos del profe).
 logs/README.md             Qué contiene la evidencia y cómo verla.
 AGENTS.md                  Reglas cortas para agentes de código.
 
