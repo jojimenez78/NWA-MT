@@ -441,11 +441,6 @@
                             "type": "ethernet"
                         },
                         {
-                            "name": "tap-lab1",
-                            "special": false,
-                            "type": "tap"
-                        },
-                        {
                             "name": "wlp1s0",
                             "special": false,
                             "type": "ethernet"
@@ -807,7 +802,7 @@
                     "console_http_port": 80,
                     "console_resolution": "1024x768",
                     "console_type": "telnet",
-                    "container_id": "ea886fab35899181de19d7a0c7acb2884d7742904a57c1d7d690ac2455c005ed",
+                    "container_id": "90a8c24b967fd182dc96c26d91ba2ea7ade4ecb097bede359e561b9cd5cddf12",
                     "environment": null,
                     "extra_hosts": null,
                     "extra_volumes": [],
@@ -851,7 +846,7 @@
                     "console_http_port": 80,
                     "console_resolution": "1024x768",
                     "console_type": "telnet",
-                    "container_id": "a22a7e3453a0ea15c71e4e89009042473ca2acf2781cd5ffb82e9d32d906b220",
+                    "container_id": "b956c6811fd4b1b427fc2f4521970c19723e5a034133e1621afb41f4d0a11f00",
                     "environment": null,
                     "extra_hosts": null,
                     "extra_volumes": [],
@@ -895,7 +890,7 @@
                     "console_http_port": 80,
                     "console_resolution": "1024x768",
                     "console_type": "telnet",
-                    "container_id": "79d1224ad2aa486db91df7770627b7bc3dc6b819a7aa6bed54bc1a2ae3766367",
+                    "container_id": "e1df212f7cba6cee1b3f082d77213b50f037d7d2cf8f64dbb8d79e7d6fd39f0d",
                     "environment": null,
                     "extra_hosts": null,
                     "extra_volumes": [],
@@ -907,8 +902,8 @@
                 "symbol": ":/symbols/classic/computer.svg",
                 "template_id": null,
                 "width": 65,
-                "x": -634,
-                "y": 19,
+                "x": -680,
+                "y": 23,
                 "z": 1
             },
             {
@@ -939,7 +934,7 @@
                     "console_http_port": 80,
                     "console_resolution": "1024x768",
                     "console_type": "telnet",
-                    "container_id": "228025abaf721abb752a218f6c4be1092065d402472009165e0c10a2d3c4c8fc",
+                    "container_id": "82ffc342f4c162102f4777a911ad013339c3aa5e2eaa1027bfb4b451bc649749",
                     "environment": null,
                     "extra_hosts": null,
                     "extra_volumes": [],
@@ -983,7 +978,7 @@
                     "console_http_port": 80,
                     "console_resolution": "1024x768",
                     "console_type": "telnet",
-                    "container_id": "2d3d0d57e4923887447de5b9de02acbbb2dc16992a6a4cd1e3e733767f08c89a",
+                    "container_id": "9f71f90a808b957063641d269faf46d1a33e4efbafa836942f8a3606452cf7eb",
                     "environment": null,
                     "extra_hosts": null,
                     "extra_volumes": [],
